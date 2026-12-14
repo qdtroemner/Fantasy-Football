@@ -4,5 +4,10 @@ pyarrow
 streamlit
 plotly
 matplotlib
-scikit-learn
 scipy
+requests
+# Sequence model (optional: without it the model runs trees only). On the DGX Spark use the CUDA build, see
+# requirements-dgx.txt.
+torch
+# Saved models are pickled with this version; keep it matched wherever the app loads them.
+scikit-learn==1.9.1

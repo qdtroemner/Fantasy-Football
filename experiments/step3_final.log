@@ -1,0 +1,25 @@
+All close pairs:
+                  Start/sit %    MAE  Rank corr   diff     SE  ss 2019  ss 2020  ss 2021  ss 2022  ss 2023  select 19-21  confirm 22-23
+predictor                                                                                                                              
+Baseline               59.437  4.293      0.459 -5.409  0.332   59.074   59.014   59.602   59.407   59.971        59.243         59.693
+Baseline + Vegas       59.748  4.336      0.500 -5.098  0.352   59.363   59.246   60.058   59.624   60.323        59.573         59.979
+ESPN                   64.846  4.016      0.517    NaN    NaN   65.219   64.890   64.829   64.788   64.578        64.970         64.681
+E                      65.558  4.000      0.531  0.712  0.109   65.477   65.265   65.725   65.739   65.544        65.495         65.640
+E3                     65.863  3.988      0.536  1.017  0.113   65.622   65.714   66.103   65.996   65.832        65.825         65.913
+     Baseline  Baseline + Vegas   ESPN      E     E3
+DST     53.35             62.04  60.41  61.74  61.80
+K       51.81             54.93  53.09  53.93  54.54
+QB      54.38             54.98  61.43  62.40  62.97
+RB      60.31             59.63  68.46  68.83  69.06
+TE      62.84             62.64  67.12  68.15  68.37
+WR      59.17             59.09  64.14  64.78  65.12
+Head-to-head on disagreements: {'E3 vs ESPN': {'A right %': 53.11924075982064, 'n disagreements': 68911}, 'E3 vs E': {'A right %': 52.401809641817714, 'n disagreements': 34703}}
+  QB  E3 - ESPN +1.53 (SE 0.54)
+  RB  E3 - ESPN +0.59 (SE 0.21)
+  WR  E3 - ESPN +0.98 (SE 0.15)
+  TE  E3 - ESPN +1.25 (SE 0.24)
+  K   E3 - ESPN +1.45 (SE 0.79)
+  DST E3 - ESPN +1.39 (SE 0.47)
+
+Capped pairs (400 per position-week, the benchmark's metric):
+{'Baseline': np.float64(57.79), 'Baseline + Vegas': np.float64(59.22), 'ESPN': np.float64(63.08), 'E': np.float64(63.89), 'E3': np.float64(64.25)}

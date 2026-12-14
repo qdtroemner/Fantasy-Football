@@ -1,0 +1,41 @@
+25/301 configs, 23s
+50/301 configs, 47s
+75/301 configs, 63s
+100/301 configs, 88s
+125/301 configs, 107s
+150/301 configs, 121s
+175/301 configs, 137s
+200/301 configs, 162s
+225/301 configs, 174s
+250/301 configs, 193s
+275/301 configs, 211s
+300/301 configs, 235s
+301/301 configs, 253s
+
+Incumbent:
+ ss select     66.044168
+ss confirm    66.363564
+ss            66.181637
+MAE            4.012909
+ss 2019        65.99929
+ss 2020       65.922684
+ss 2021       66.195668
+ss 2022       66.414698
+ss 2023       66.314369
+params               {}
+
+Top 10 on 2019-2021:
+      ss select  ss confirm      ss    MAE  ss 2019  ss 2020  ss 2021  ss 2022  ss 2023                                                                                                                                                                                                               params
+214     66.402      66.645  66.507  3.989   66.462   66.390   66.361   66.733   66.560      {"colsample_bytree": 0.4, "learning_rate": 0.03, "max_depth": 4, "min_child_samples": 25, "min_split_gain": 0.0, "n_estimators": 300, "num_leaves": 63, "reg_lambda": 3, "subsample": 0.6, "subsample_freq": 1}
+182     66.358      66.578  66.453  3.995   66.335   66.376   66.361   66.624   66.534     {"colsample_bytree": 0.4, "learning_rate": 0.03, "max_depth": 4, "min_child_samples": 100, "min_split_gain": 0.0, "n_estimators": 300, "num_leaves": 15, "reg_lambda": 3, "subsample": 0.8, "subsample_freq": 1}
+268     66.347      66.662  66.483  3.988   66.397   66.344   66.307   66.806   66.523    {"colsample_bytree": 0.8, "learning_rate": 0.02, "max_depth": 4, "min_child_samples": 200, "min_split_gain": 0.0, "n_estimators": 800, "num_leaves": 7, "reg_lambda": 0.3, "subsample": 0.8, "subsample_freq": 1}
+277     66.342      66.651  66.475  3.990   66.432   66.244   66.357   66.742   66.563  {"colsample_bytree": 1.0, "learning_rate": 0.02, "max_depth": 4, "min_child_samples": 100, "min_split_gain": 1.0, "n_estimators": 500, "num_leaves": 127, "reg_lambda": 0.3, "subsample": 0.6, "subsample_freq": 1}
+222     66.342      66.647  66.473  3.990   66.301   66.285   66.430   66.716   66.581    {"colsample_bytree": 0.6, "learning_rate": 0.05, "max_depth": 4, "min_child_samples": 200, "min_split_gain": 0.1, "n_estimators": 200, "num_leaves": 63, "reg_lambda": 30, "subsample": 0.8, "subsample_freq": 1}
+171     66.339      66.570  66.438  3.996   66.267   66.398   66.346   66.658   66.486     {"colsample_bytree": 0.6, "learning_rate": 0.02, "max_depth": -1, "min_child_samples": 50, "min_split_gain": 0.0, "n_estimators": 500, "num_leaves": 7, "reg_lambda": 30, "subsample": 0.6, "subsample_freq": 1}
+132     66.322      66.562  66.425  4.003   66.176   66.238   66.525   66.560   66.563      {"colsample_bytree": 0.4, "learning_rate": 0.02, "max_depth": 8, "min_child_samples": 50, "min_split_gain": 1.0, "n_estimators": 200, "num_leaves": 63, "reg_lambda": 1, "subsample": 0.6, "subsample_freq": 1}
+246     66.321      66.504  66.400  4.004   66.412   66.092   66.457   66.574   66.437                         {"colsample_bytree": 0.8, "learning_rate": 0.02, "max_depth": 8, "min_child_samples": 200, "min_split_gain": 1.0, "n_estimators": 200, "num_leaves": 63, "reg_lambda": 10, "subsample": 1.0}
+181     66.317      66.595  66.437  3.991   66.221   66.344   66.374   66.710   66.484                          {"colsample_bytree": 0.4, "learning_rate": 0.02, "max_depth": 4, "min_child_samples": 50, "min_split_gain": 1.0, "n_estimators": 500, "num_leaves": 63, "reg_lambda": 10, "subsample": 1.0}
+152     66.307      66.554  66.413  4.001   66.233   66.204   66.465   66.617   66.493    {"colsample_bytree": 0.8, "learning_rate": 0.05, "max_depth": 6, "min_child_samples": 200, "min_split_gain": 0.1, "n_estimators": 100, "num_leaves": 127, "reg_lambda": 1, "subsample": 0.6, "subsample_freq": 1}
+
+Best on select: +0.358 vs incumbent; on confirm (2022-2023): +0.281
+Top 10 mean on confirm: +0.233 vs incumbent

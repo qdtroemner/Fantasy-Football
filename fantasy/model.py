@@ -21,7 +21,8 @@ import pandas as pd
 from scipy.stats import spearmanr
 from sklearn.ensemble import HistGradientBoostingRegressor
 
-from . import data, roles
+from . import data, espn_proj, roles, seq
+from .bag import BAG, BAG_MAX_FEATURES, Bag  # noqa: F401 (BAG constants re-exported)
 from .data import CACHE_DIR, DST, KICKER
 
 MODEL_DIR = CACHE_DIR / "model"
@@ -42,6 +43,8 @@ FEATURES = {
     "Game": ["implied_total", "opp_implied_total", "team_spread", "total_line", "home", "dome", "division",
              "rest", "rest_diff", "temp", "wind", "week"],
     "Position": ["position"],
+    # ESPN's own projection for the game (2018 on; missing before, which the trees handle). See MODEL_GUIDE 11.
+    "ESPN": ["espn_proj", "espn_diff"],
 }
 FEATURE_COLS = [f for group in FEATURES.values() for f in group]
 # Built and backtested, but not used: no gain over the inputs above (see MODEL_GUIDE.md, section 3c).
@@ -69,6 +72,7 @@ FEATURE_LABELS = {
     "opp_run_funnel": "Opp run funnel (how much more teams run on them than usual)",
     "opp_ypc_allowed": "Opp yards per carry allowed", "opp_ypa_allowed": "Opp yards per dropback allowed",
     "exp_rush_rate": "Expected run rate this game (own rate + opp funnel)",
+    "espn_proj": "ESPN's projection", "espn_diff": "ESPN's projection minus baseline",
 }
 HGB_PARAMS = dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=200, l2_regularization=1.0,
                   categorical_features="from_dtype", random_state=0)
@@ -77,6 +81,8 @@ HGB_PARAMS = dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, min_sampl
 GROUPS = {"Skill": ["QB", "RB", "WR", "TE"], "K": [KICKER], "DST": [DST]}
 GROUP_PARAMS = {"Skill": {}, "K": dict(max_leaf_nodes=8, min_samples_leaf=50, max_iter=200),
                 "DST": dict(max_leaf_nodes=8, min_samples_leaf=50, max_iter=200)}
+# The projection averages BAG tree models (bag.py), each with a different seed and seeing a random 60% of the inputs at
+# each split; for QB/RB/WR/TE it is then averaged 50/50 with the sequence model (seq.py). MODEL_GUIDE section 11.
 
 
 # ---------------------------------------------------------------- data
@@ -279,27 +285,39 @@ def build_features(log: pd.DataFrame, pts_col: str, extra: pd.DataFrame, role: p
 
 # ---------------------------------------------------------------- training
 
-def _fit(X: pd.DataFrame, y: pd.Series, group: str, loss: str, quantile: float | None = None) -> HistGradientBoostingRegressor:
+def _fit(X: pd.DataFrame, y: pd.Series, group: str, loss: str, quantile: float | None = None):
     params = HGB_PARAMS | GROUP_PARAMS[group] | {"loss": loss} | ({"quantile": quantile} if quantile is not None else {})
+    if loss == "squared_error":
+        return Bag(params).fit(X, y)
     return HistGradientBoostingRegressor(**params).fit(X, y)
 
 
-def fit_models(train: pd.DataFrame, features: list[str] | None = None) -> dict:
-    """Per position group: a mean model for the projection plus quantile models for floor and ceiling,
-    all trained on y - base (how far the player beats or misses their baseline)."""
+def fit_models(train: pd.DataFrame, features: list[str] | None = None, full: pd.DataFrame | None = None,
+               target_season: int | None = None, verbose: bool = False) -> dict:
+    """Per position group: a mean model for the projection (bagged trees) plus quantile models for floor and
+    ceiling, all trained on y - base (how far the player beats or misses their baseline).
+
+    With `full` (the whole feature table the rows come from, needed for each player's game history) and PyTorch
+    installed, also fits the QB/RB/WR/TE sequence model, early-stopped on target_season - 1."""
     models = {}
     for group, positions in GROUPS.items():
         part = train[train["position"].isin(positions)]
         # Drop inputs that never apply to this group (e.g. target share for D/STs)
-        cols = [c for c in (features or FEATURE_COLS) if part[c].notna().any() and (c != "position" or len(positions) > 1)]
+        cols = [c for c in (features or FEATURE_COLS) if c in part and part[c].notna().any()
+                and (c != "position" or len(positions) > 1)]
         X, resid = part[cols], part["y"] - part["base"]
         models[group] = {"features": cols, "mean": _fit(X, resid, group, "squared_error")}
         for name, q in QUANTILES.items():
             models[group][name] = _fit(X, resid, group, "quantile", q)
+    if full is not None and seq.AVAILABLE:
+        target = target_season or int(train["season"].max()) + 1
+        models["seq"] = seq.SeqModel(models["Skill"]["features"]).fit(full, train.index, target, verbose=verbose)
     return models
 
 
-def predict(models: dict, rows: pd.DataFrame) -> pd.DataFrame:
+def predict(models: dict, rows: pd.DataFrame, full: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Projection, floor and ceiling. QB/RB/WR/TE projections blend in the sequence model when the models have one
+    and `full` (the feature table `rows` come from) is given; otherwise trees only."""
     out = pd.DataFrame(index=rows.index, columns=["proj", *QUANTILES], dtype=float)
     for group, positions in GROUPS.items():
         mask = rows["position"].isin(positions)
@@ -309,6 +327,11 @@ def predict(models: dict, rows: pd.DataFrame) -> pd.DataFrame:
         out.loc[mask, "proj"] = rows.loc[mask, "base"] + models[group]["mean"].predict(X)
         for name in QUANTILES:
             out.loc[mask, name] = rows.loc[mask, "base"] + models[group][name].predict(X)
+    out["trees"] = out["proj"]
+    if models.get("seq") is not None and full is not None:
+        g = models["seq"].predict(full, rows)
+        out["gru"] = g
+        out["proj"] = out["proj"].where(g.isna(), (1 - seq.WEIGHT) * out["proj"] + seq.WEIGHT * g)
     out["matchup"] = out["proj"] - rows["base"]
     # Quantile models are fit separately, so keep floor <= proj <= ceiling
     out["floor"] = np.minimum(out["floor"], out["proj"])
@@ -341,7 +364,8 @@ def _vegas_baseline(train: pd.DataFrame, test: pd.DataFrame) -> np.ndarray:
 
 def _pair_accuracy(test: pd.DataFrame, col: str, close: float = 3.0, seed: int = 0) -> float:
     """Start/sit accuracy: among pairs at the same position and week whose baselines are within `close`
-    points, how often does `col` rank the higher actual scorer first?"""
+    points, how often does `col` rank the higher actual scorer first? An exact tie counts as half right (ESPN
+    projects many players at exactly 0)."""
     rng = np.random.default_rng(seed)
     hits = total = 0
     for _, g in test.groupby(["week", "position"], observed=True):
@@ -354,7 +378,8 @@ def _pair_accuracy(test: pd.DataFrame, col: str, close: float = 3.0, seed: int =
         if len(i) > 400:
             pick = rng.choice(len(i), 400, replace=False)
             i, j = i[pick], j[pick]
-        hits += np.sum(np.sign(p[i] - p[j]) == np.sign(y[i] - y[j]))
+        s = np.sign(p[i] - p[j])
+        hits += np.sum(s == np.sign(y[i] - y[j])) + 0.5 * np.sum(s == 0)
         total += len(i)
     return hits / total if total else np.nan
 
@@ -366,9 +391,13 @@ def _rank_corr(test: pd.DataFrame, col: str) -> float:
 
 
 def evaluate(test: pd.DataFrame) -> dict:
-    """Metrics for baseline, Vegas baseline and model on one test set (needs columns base, vegas, proj, floor, ceiling)."""
+    """Metrics for baseline, Vegas baseline, ESPN (when the rows have espn_proj) and model on one test set
+    (needs columns base, vegas, proj, floor, ceiling)."""
     m = {}
-    for name, col in (("Baseline", "base"), ("Baseline + Vegas", "vegas"), ("Model", "proj")):
+    competitors = [("Baseline", "base"), ("Baseline + Vegas", "vegas")]
+    if "espn_proj" in test and test["espn_proj"].notna().all():
+        competitors.append(("ESPN", "espn_proj"))
+    for name, col in competitors + [("Model", "proj")]:
         m[name] = {"MAE": float(np.mean(np.abs(test["y"] - test[col]))), "Rank corr": _rank_corr(test, col),
                    "Start/sit %": 100 * _pair_accuracy(test, col)}
     m["Model"]["Below floor %"] = float(100 * np.mean(test["y"] < test["floor"]))
@@ -377,19 +406,22 @@ def evaluate(test: pd.DataFrame) -> dict:
 
 
 def backtest(feat: pd.DataFrame, test_seasons=TEST_SEASONS, verbose: bool = True,
-             features: list[str] | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+             features: list[str] | None = None, use_seq: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Walk-forward: for each test season, train on all earlier seasons and predict that season.
 
-    Returns (metrics table, per-row predictions for every test season).
+    When ESPN projections are in `feat`, every predictor is graded on the rows that have one (about 0.2% have
+    none), so ESPN is compared on exactly the same players. Returns (metrics table, per-row predictions).
     """
     rows, preds = [], []
     usable = trainable(feat)
     for s in test_seasons:
         train, test = usable[usable["season"] < s], usable[usable["season"] == s].copy()
+        if "espn_proj" in test and test["espn_proj"].notna().any():
+            test = test[test["espn_proj"].notna()]
         if test.empty:
             continue
-        models = fit_models(train, features)
-        test = test.join(predict(models, test))
+        models = fit_models(train, features, full=feat if use_seq else None, target_season=s)
+        test = test.join(predict(models, test, full=feat))
         test["vegas"] = _vegas_baseline(train, test)
         preds.append(test)
         for pos in ["All"] + POSITIONS:
@@ -398,15 +430,14 @@ def backtest(feat: pd.DataFrame, test_seasons=TEST_SEASONS, verbose: bool = True
                 rows.append({"Season": s, "Position": pos, "Model": model, **vals})
         if verbose:
             allm = evaluate(test)
-            print(f"{s}: MAE base {allm['Baseline']['MAE']:.2f} vegas {allm['Baseline + Vegas']['MAE']:.2f} "
-                  f"model {allm['Model']['MAE']:.2f} | start/sit base {allm['Baseline']['Start/sit %']:.1f} "
-                  f"vegas {allm['Baseline + Vegas']['Start/sit %']:.1f} model {allm['Model']['Start/sit %']:.1f}",
-                  flush=True)
+            print(f"{s}: " + " | ".join(f"{n} MAE {v['MAE']:.2f} start/sit {v['Start/sit %']:.1f}"
+                                        for n, v in allm.items()), flush=True)
     return pd.DataFrame(rows), pd.concat(preds)
 
 
 def importance(models: dict, sample: pd.DataFrame, n_repeats: int = 3) -> pd.DataFrame:
-    """Permutation importance per group: how much worse each mean model's error gets when one input is shuffled."""
+    """Permutation importance per group: how much worse each mean model's error gets when one input is shuffled.
+    Measured on the first of the bagged trees (the five differ only by seed), which is 5x faster than the bag."""
     from sklearn.inspection import permutation_importance
     cols = {}
     for group, positions in GROUPS.items():
@@ -414,7 +445,9 @@ def importance(models: dict, sample: pd.DataFrame, n_repeats: int = 3) -> pd.Dat
         if part.empty:
             continue
         feats = models[group]["features"]
-        r = permutation_importance(models[group]["mean"], part[feats], part["y"] - part["base"],
+        est = models[group]["mean"]
+        est = est.members_[0] if isinstance(est, Bag) else est
+        r = permutation_importance(est, part[feats], part["y"] - part["base"],
                                    n_repeats=n_repeats, random_state=0, scoring="neg_mean_absolute_error")
         cols[group] = pd.Series(r.importances_mean, index=feats)
     return pd.DataFrame(cols)
@@ -427,35 +460,61 @@ def current_season() -> int:
     return today.year if today.month >= 9 else today.year - 1
 
 
+def _add_game_snap(feat: pd.DataFrame, snaps: pd.DataFrame) -> pd.DataFrame:
+    """Each game's own snap share as `game_snap`. Like y, it's an outcome: never an input for that game, only part
+    of the game history the sequence model reads for *later* games."""
+    s = snaps.drop_duplicates(["player_id", "game_id"]).set_index(["player_id", "game_id"])["snap"]
+    feat = feat.copy()
+    feat["game_snap"] = s.reindex(pd.MultiIndex.from_arrays([feat["player_id"], feat["game_id"]])).to_numpy()
+    return feat
+
+
 def history_features(scoring: str, season: int, last_season: int | None = None) -> pd.DataFrame:
     log, snaps, injuries = load_history(season, last_season)
     role = roles.role_features(log, snaps, injuries)
-    return build_features(log, data.SCORING[scoring], _schedule_extra(sorted(log["season"].unique()), season), role)
+    feat = build_features(log, data.SCORING[scoring], _schedule_extra(sorted(log["season"].unique()), season), role)
+    return espn_proj.model_inputs(_add_game_snap(feat, snaps), scoring, season)
+
+
+def _slug(scoring: str) -> str:
+    return scoring.replace(" ", "_")
 
 
 def train_final(scoring: str = "PPR", season: int | None = None) -> dict:
     """Fit on every played game through this week and save the models plus metadata."""
     season = season or current_season()
-    usable = trainable(history_features(scoring, season))
-    models = fit_models(usable)
+    feat = history_features(scoring, season)
+    usable = trainable(feat)
+    models = fit_models(usable, full=feat, target_season=season)
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    joblib.dump(models, MODEL_DIR / f"models_{scoring.replace(' ', '_')}.joblib")
+    gru = models.pop("seq", None)
+    joblib.dump(models, MODEL_DIR / f"models_{_slug(scoring)}.joblib")
+    gru_path = MODEL_DIR / f"gru_{_slug(scoring)}.pt"
+    if gru is not None:  # saved apart so the trees still load where PyTorch isn't installed
+        gru.save(gru_path)
+    elif gru_path.exists():
+        gru_path.unlink()
     recent = usable[usable["season"] >= season - 1]
     imp = importance(models, recent.sample(min(len(recent), 12000), random_state=0))
-    imp.to_parquet(MODEL_DIR / f"importance_{scoring.replace(' ', '_')}.parquet")
+    imp.to_parquet(MODEL_DIR / f"importance_{_slug(scoring)}.parquet")
     meta = {"scoring": scoring, "season": season, "rows": int(len(usable)),
             "through_week": int(usable.loc[usable["season"] == season, "week"].max()) if (usable["season"] == season).any() else 0,
-            "trained": date.today().isoformat()}
-    (MODEL_DIR / f"meta_{scoring.replace(' ', '_')}.json").write_text(json.dumps(meta, indent=2))
+            "trained": date.today().isoformat(), "sequence_model": gru is not None,
+            "espn_rows": int(usable["espn_proj"].notna().sum())}
+    (MODEL_DIR / f"meta_{_slug(scoring)}.json").write_text(json.dumps(meta, indent=2))
     return meta
 
 
 def load_models(scoring: str = "PPR") -> tuple[dict | None, dict | None]:
-    path = MODEL_DIR / f"models_{scoring.replace(' ', '_')}.joblib"
-    meta = MODEL_DIR / f"meta_{scoring.replace(' ', '_')}.json"
+    path = MODEL_DIR / f"models_{_slug(scoring)}.joblib"
+    meta = MODEL_DIR / f"meta_{_slug(scoring)}.json"
     if not path.exists():
         return None, None
-    return joblib.load(path), json.loads(meta.read_text()) if meta.exists() else {}
+    models = joblib.load(path)
+    gru_path = MODEL_DIR / f"gru_{_slug(scoring)}.pt"
+    if seq.AVAILABLE and gru_path.exists():
+        models["seq"] = seq.SeqModel.load(gru_path)
+    return models, json.loads(meta.read_text()) if meta.exists() else {}
 
 
 def predict_upcoming(models: dict, scoring: str = "PPR", season: int | None = None,
@@ -480,9 +539,12 @@ def predict_upcoming(models: dict, scoring: str = "PPR", season: int | None = No
     both = pd.concat([log, future], ignore_index=True)
     role = roles.role_features(both, snaps, injuries, out_ids, set(future["game_id"]))
     feat = build_features(both, data.SCORING[scoring], _schedule_extra(sorted(both["season"].unique()), season), role)
+    # ESPN's projection for the upcoming week is fetched now, so it's their latest pre-kickoff number
+    feat = espn_proj.model_inputs(_add_game_snap(feat, snaps), scoring, season, live_week=(season, week))
     nxt = feat[feat["y"].isna() & feat["game_id"].isin(future["game_id"]) & feat["base"].notna()]
     out = nxt[["player_id", "player", "position", "team", "opp", "week", "game_id", "venue", "base", "implied_total",
-               "opp_pos_allow", "exp_share", "depth", "vac_share", "ret_share"]].join(predict(models, nxt))
+               "opp_pos_allow", "exp_share", "depth", "vac_share", "ret_share", "espn_proj"]].join(
+        predict(models, nxt, full=feat))
     out["position"] = out["position"].astype(str)
     out = out.set_index("player_id")
     # Players who won't play (Out, Doubtful, IR, suspended) project to 0
@@ -490,6 +552,7 @@ def predict_upcoming(models: dict, scoring: str = "PPR", season: int | None = No
     gone = out.index.isin(list(out_ids))
     out.loc[gone, ["proj", "floor", "ceiling"]] = 0.0
     out["matchup"] = out["proj"] - out["base"]
+    out.attrs["espn_live"] = feat.attrs.get("espn_live")  # True / False (fetch failed) for the upcoming week
     return out
 
 
@@ -515,7 +578,8 @@ def main(argv: list[str]) -> None:
         MODEL_DIR.mkdir(parents=True, exist_ok=True)
         metrics.to_parquet(MODEL_DIR / f"backtest_{scoring.replace(' ', '_')}.parquet")
         keep = ["player_id", "player", "position", "team", "opp", "season", "week", "y", "base", "vegas", "proj",
-                "floor", "ceiling"]
+                "floor", "ceiling", "espn_proj", "trees", "gru"]
+        keep = [c for c in keep if c in preds]
         preds[keep].assign(position=preds["position"].astype(str)).to_parquet(
             MODEL_DIR / f"backtest_preds_{scoring.replace(' ', '_')}.parquet")
         print(metrics[metrics["Position"] == "All"].groupby("Model")[["MAE", "Rank corr", "Start/sit %"]].mean().round(3))

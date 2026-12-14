@@ -46,6 +46,7 @@ Listed in `FEATURES`, grouped:
 | Opponent offense (for D/ST) | sacks taken, INTs thrown, fumbles, points scored | What a D/ST feeds on |
 | Own team | points and yards per game | A good offense means more chances |
 | Game | Vegas implied totals, spread, over/under, home, dome, division, rest, temperature, wind, week | Context |
+| ESPN | ESPN's own projection for the game, and that minus the baseline | ESPN knows news we don't; see section 11 |
 
 **Vegas lines are a feature, not a cheat.** The implied team total is the betting market's estimate of how many points a team will score. Markets are very good at this because people lose money when they're wrong. That's why "Baseline + Vegas" is a tough benchmark, and why beating it at all matters.
 
@@ -108,6 +109,8 @@ Why trees and not a neural network? On tables of mixed numbers with ~100k rows, 
 - `max_leaf_nodes=31`: caps how complicated each tree gets.
 - `l2_regularization=1.0`: shrinks extreme leaf values.
 
+**Bagging** (`Bag`, `BAG = 5`). The projection is the average of five copies of the trees that differ only in their random seed, and each split only considers a random 60% of the inputs (`max_features`). Each copy makes slightly different mistakes, and averaging cancels some of them out. Worth about +0.14 on start/sit (section 11).
+
 **Separate models per group** (`GROUPS`). The first version used one model for everyone. In the backtest, D/STs and kickers did slightly *worse* than the simple Vegas line, because 85% of the rows were skill players and the shared trees mostly served them. Splitting into Skill / K / D/ST (with smaller trees for the small groups) fixed it. This is the normal loop: build, measure, find the weak spot, change one thing, measure again.
 
 ## 5. Floors and ceilings: quantile loss
@@ -131,18 +134,24 @@ You can't test a model on games it trained on. You also can't shuffle all games 
 **Metrics** (`evaluate`):
 - **MAE** (mean absolute error): average miss in points. Easy to read, but it rewards safe middle-of-the-road guesses.
 - **Rank correlation**: within each position and week, does the model order players the same way they actually finished?
-- **Start/sit accuracy** (`_pair_accuracy`): the one that matches your use. Take pairs of players at the same position in the same week whose baselines are within 3 points (the hard calls), and count how often the model picks the one who actually scored more. 50% is a coin flip.
+- **Start/sit accuracy** (`_pair_accuracy`): the one that matches your use. Take pairs of players at the same position in the same week whose baselines are within 3 points (the hard calls), and count how often the model picks the one who actually scored more. 50% is a coin flip. If a projection ties two players exactly, that counts as half right: a coin flip, not a miss. (This matters for ESPN, which projects many players at exactly 0. Counting ties as misses cost it about 0.8 points.)
 
 ## 7. Results (PPR, 2021–2025 average)
 
+The current model (ESPN input, bagged trees, sequence model for QB/RB/WR/TE). Graded on the players ESPN projected (all but about 0.2%), so all four are compared on exactly the same rows:
+
 | | Avg miss | Start/sit |
 |---|---|---|
-| Baseline | 4.17 | 57.8% |
-| Baseline + Vegas | 4.21 | 59.6% |
-| Model without role features | 4.10 | 61.1% |
-| **Model** | **3.98** | **63.0%** |
+| Baseline | 4.19 | 58.0% |
+| Baseline + Vegas | 4.22 | 59.7% |
+| ESPN | 3.92 | 63.6% |
+| **Model** | **3.90** | **64.6%** |
 
-By position, start/sit: QB 62.2% (vs 54.2% baseline), RB 65.8%, WR 63.3%, TE 66.7%, D/ST 62.4% (Vegas line 62.9%, a tie), K 54.9%. Floor/ceiling calibration: 21% of scores fell below the floor and 19% above the ceiling.
+By position, start/sit (model vs ESPN): QB 63.8 vs 61.9, RB 68.4 vs 67.7, WR 65.7 vs 64.7, TE 68.8 vs 67.4, K 54.8 vs 53.5, D/ST 62.6 vs 61.5 (the Vegas line gets 62.9 there). Floor/ceiling calibration: 20% of scores fell below the floor and 20% above the ceiling.
+
+2024 and 2025 appear here, but they were never used to choose anything. Section 11 has the stricter numbers: chosen on 2019–2023, then tested once on 2024–2026.
+
+The version before ESPN (the role features from section 3b, single trees, ties counted as misses) got 63.0% and 3.98 here; it lost to ESPN by about 1.4 points.
 
 (These numbers are on the dataset with 0-point games included, so they aren't directly comparable to the first version's 59.8%. Those quiet games add easy calls, like "the RB4 will score less than the RB1".)
 
@@ -163,10 +172,12 @@ Caution: importance shows what the model *uses*, not what *causes* points. Corre
 ## 9. Using it every week
 
 ```bash
-.venv/bin/python -m fantasy.model backtest            # re-evaluate (about 2 minutes)
+.venv/bin/python -m fantasy.model backtest            # re-evaluate (about 10 minutes; longer without a GPU)
 .venv/bin/python -m fantasy.model backtest --compare  # also run without role features, to see what they add
-.venv/bin/python -m fantasy.model train               # refit PPR, Half PPR and Standard (about 4 minutes)
+.venv/bin/python -m fantasy.model train               # refit PPR, Half PPR and Standard (about 10 minutes)
 ```
+
+The sequence model needs PyTorch (`pip install torch`). Without it everything still works, with trees only: about 0.2 points worse on start/sit. Its weights are saved apart from the trees (`data/model/gru_*.pt`), so the trees load either way. The saved models are pickled with scikit-learn 1.9.1, which `requirements.txt` pins. Keep the version matched wherever the app loads them.
 
 Or click **Retrain** on the Model tab after Monday night's game. The app scores next week's games automatically (`predict_upcoming`), and My Team uses the projections for lineup suggestions and the "This week (model)" free-agent ranking.
 
@@ -179,8 +190,74 @@ Or click **Retrain** on the Model tab after Monday night's game. The app scores 
 Ordered by how much I'd expect each to help:
 
 1. ~~Injury and depth chart context~~ and ~~snap counts~~: done, see section 3b. Ideas to push it further: weight the usual role toward recent games, use last season's team depth for week 1, or add nflverse's weekly depth charts (`load_depth_charts`).
-2. **Play-by-play features** (`load_pbp`): opponent pressure rate, coverage tendencies, red-zone usage. This is where the DGX Spark starts to help: play-by-play is millions of rows.
-3. **Tune the settings.** Try `min_samples_leaf` in 50–400, `learning_rate` 0.02–0.1, `SHRINK_GAMES` 1–6, and keep whatever wins on start/sit across seasons. Tuning on one season only overfits to that season. The DGX can run hundreds of these backtests at once.
-4. **Ablation.** `backtest --compare` already does this for the role features. Remove one feature group at a time and re-run the backtest. If accuracy doesn't drop, the group isn't pulling its weight. This is the best way to build intuition for what matters.
+2. ~~Play-by-play features~~, ~~tuning the settings~~ and ~~ablation~~: done on the DGX Spark, see section 11. Play-by-play and tuning didn't help.
+3. **Kickers and D/ST.** The plain Vegas line is as good as anything here. Try blending it in for those two groups only.
+4. **Grade the live weeks.** The backtests say the model beats ESPN. Only projections saved before kickoff (section 9) can show it holds up in real use.
 
 Good habits while experimenting: change one thing at a time, always compare against both baselines, and be suspicious of any big jump. A big jump is usually leakage.
+
+## 11. Beating ESPN (the DGX Spark experiments)
+
+The plan is in [TRAINING_PLAN.md](TRAINING_PLAN.md). Everything below is in `experiments/`, and every run is logged to `experiments/results.csv`, one row per experiment, test season, position and predictor.
+
+### The benchmark
+
+ESPN's public API still serves its weekly projections for past weeks (`fantasy/espn_proj.py`). Before trusting them as a benchmark we checked three things:
+
+- **Were these the numbers ESPN showed before kickoff?** If ESPN had revised them after the games, they'd know about injuries that happened during a game. So we looked at regular starters who left a game early. ESPN projected them at 0.86× their baseline; our model, which can only see pre-game information, projected them at 0.88×. Both are a bit low because these players were more often on the injury report. The actual score was 0.09×. A projection revised after the fact would sit near that. It doesn't.
+- **Byes and inactive players** get a projection of 0. Everything is graded only on players who played.
+- **Coverage:** 99.8% of graded player-games have an ESPN projection.
+
+The result: **ESPN beat our model**, 62.9% to 62.2% on close calls (2018–2023), mostly at RB, WR and TE.
+
+### ESPN's projection as an input
+
+ESPN knows things we don't: news, practice reports, depth-chart chatter, its analysts' judgment. So the model now gets ESPN's projection as an input, the same way it gets the Vegas lines. It doesn't have to beat ESPN from scratch; it learns *where ESPN is reliably off*.
+
+Change one thing at a time (walk-forward, 2019–2023):
+
+| Change | Start/sit vs ESPN |
+|---|---|
+| Old model | −0.56 |
+| Train only on 2018+ (the years ESPN data exists) | −1.62 |
+| …plus ESPN's projection | −0.22 |
+| ESPN's projection, trained on all years from 2012 (ESPN left blank before 2018) | **+0.81** |
+| Using ESPN as the baseline instead of ours | about the same as above |
+| Adding ESPN's projected stat line (attempts, targets, TDs) | about the same as above |
+
+Two lessons. Fewer training years cost about a point, with or without ESPN; the trees handle a blank input fine, so it was better to keep all the history. And the lead held up under every check we tried: different seeds, every close pair instead of a sample, dropping the players ESPN projected at 0. A placebo with *last week's* ESPN number lost the gain, so it comes from ESPN's current information, not something leaking in.
+
+### What else was tried
+
+The rule: choose settings on 2019–2021, then check the choice on 2022–2023. Out of hundreds of tries, the best one on any set of seasons is partly luck, so it has to hold up on seasons it wasn't chosen on.
+
+- **Tuning the trees** (1,200 configurations for skill players, 300 each for K and D/ST, run in parallel on the Spark's CPU cores): the best configurations gained 0.2 to 2 points on 2019–2021 and 0.0 to 0.2 on 2022–2023. That's luck, not skill. The original settings stay. (XGBoost on the GPU was slower than scikit-learn on the CPU at this data size, and slightly worse.)
+- **Play-by-play features** (red-zone and inside-10 shares, air-yard share, average depth of target, neutral-situation pass rate over expected, pace, pressure rate vs pass blocking, EPA allowed): −0.08. The same lesson as section 3c: target share and ESPN's projection already carry this information.
+- **Baseline blend weights and `SHRINK_GAMES`** (1–6): all within ±0.12 of the current values.
+- **Ablation** (remove one group of inputs): ESPN −1.75, player history −0.42, role and health −0.42, game context −0.34. The opponent group now adds nothing (+0.03) because ESPN's projection already prices in the matchup, but it still helps D/ST, so it stays.
+
+### The sequence model (`fantasy/seq.py`)
+
+Trees see each player through summary numbers: last-3 average, season average, target share. A **GRU** (a kind of recurrent neural network) reads the player's last 10 games one at a time, in order: points, targets, carries, yards, snap share, Vegas total, how long ago each game was. It also gets the same inputs as the trees for the game being predicted. It learns its own summaries, like "his targets have climbed three weeks in a row".
+
+On its own it's no better than the trees (+0.11, within noise). The point is the **blend**: averaged 50/50 with the trees it gains +0.30, better in all five seasons. Two models that make *different* mistakes cancel some of them out. As a control, averaging five tree models gained only +0.14. A GRU reading the game history differs more from the trees than one tree model differs from another, so its errors are less alike.
+
+How the network is trained without peeking: to predict season S it trains on seasons before S. The number of training passes (epochs) is chosen by training on seasons before S−1 and stopping when season S−1 stops improving. Inputs are scaled with numbers from the training seasons only. A test changed the points of 2,000 random games and confirmed that only *later* games' inputs moved.
+
+### The one-time test
+
+With everything chosen on 2019–2023, the final recipe was run **once** on 2024, 2025 and 2026 (weeks 1–13):
+
+| Close start/sit calls | 2024–26 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|
+| ESPN | 65.76 | 66.32 | 65.41 | 65.42 |
+| Old model | 64.35 | 64.93 | 64.25 | 63.60 |
+| **Model** | **66.40** | **66.83** | **66.29** | **65.90** |
+
+(These count every close pair, so they're about 1.5 points higher than section 7's capped sample.)
+
+The model is ahead by +0.64 (standard error 0.14). It's ahead in every season and at every position, though at QB, K and D/ST the lead is within noise. When the model and ESPN order a pair differently, the model is right 52.4% of the time. ESPN still has a slightly lower average miss (3.89 vs 3.91), the secondary metric.
+
+The edge was +1.02 on the tuning seasons and +0.64 here. Expect that kind of shrinkage whenever you pick the best of many tries: part of any winner's margin is luck.
+
+**Still to prove:** live weeks. The model uses ESPN's projection fetched just before it projects, so the saved pre-kickoff snapshots (section 9) are the real test from week 14 of 2026 on.
