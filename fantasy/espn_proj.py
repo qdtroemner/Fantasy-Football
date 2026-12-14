@@ -6,6 +6,11 @@ statSplitTypeId 1 = one week. `appliedTotal` is fantasy points; the raw stat lin
 scoring formats can be rescored later.
 
 Cached as data/espn_proj_{season}.parquet, one row per (season, week, espn_id) that has a projection or an actual.
+The current season re-downloads every 6 hours; the model also re-fetches the upcoming week live each time it
+projects (model_inputs), so it sees ESPN's latest pre-kickoff number.
+
+ESPN's projection is a model input from 2018 on (docs/MODEL_GUIDE.md section 11). For Half PPR and Standard it is
+converted by taking off 0.5 or 1 point per projected reception.
 
 Run from the project root:
   .venv/bin/python -m fantasy.espn_proj 2018 2019 ...   # download (cached seasons are skipped)
@@ -18,12 +23,17 @@ import time
 import pandas as pd
 import requests
 
-from .data import CACHE_DIR
+import numpy as np
+
+from .data import CACHE_DIR, REC_PTS
 from .espn import POSITIONS, PRO_TEAMS
 
 API = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/{season}/segments/0/leaguedefaults/3"
 SLOT_FILTER = [0, 2, 4, 6, 16, 17]  # QB, RB, WR, TE, D/ST, K
 MAX_WEEK = 18
+FIRST_SEASON = 2018  # earliest season ESPN serves weekly projections for
+MAX_AGE_S = 6 * 3600
+RECEPTIONS = ["53", "41"]  # ESPN stat ids for receptions (projections use 53)
 COLS = ["season", "week", "espn_id", "name", "position", "nfl_team", "espn_proj", "espn_actual", "proj_stats",
         "actual_stats", "fetched"]
 
@@ -81,16 +91,67 @@ def fetch_season(season: int, weeks=range(1, MAX_WEEK + 1), pause: float = 0.5, 
     return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=COLS)
 
 
-def load(seasons, refresh: bool = False) -> pd.DataFrame:
-    """Cached projections for the given seasons (downloading any that are missing)."""
+def load(seasons, refresh: bool = False, current_season: int | None = None, progress=None) -> pd.DataFrame:
+    """Cached projections for the given seasons, downloading missing ones (and the current season when its cache is
+    older than 6 hours). If a download fails, an older cached copy is used."""
     frames = []
     for season in seasons:
         path = _path(season)
-        if refresh or not path.exists():
-            CACHE_DIR.mkdir(exist_ok=True)
-            fetch_season(season).to_parquet(path)
+        stale = (current_season is not None and season >= current_season and path.exists()
+                 and time.time() - path.stat().st_mtime > MAX_AGE_S)
+        if refresh or stale or not path.exists():
+            try:
+                CACHE_DIR.mkdir(exist_ok=True)
+                fetch_season(season, progress=progress or (lambda *_: None)).to_parquet(path)
+            except requests.RequestException as e:
+                if not path.exists():
+                    print(f"ESPN projections for {season} unavailable: {e}")
+                    continue
+                print(f"ESPN projections for {season}: using cached copy ({e})")
         frames.append(pd.read_parquet(path))
-    return pd.concat(frames, ignore_index=True)
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=COLS)
+
+
+def _receptions(stats) -> float:
+    if not isinstance(stats, str):
+        return 0.0
+    d = json.loads(stats)
+    return next((float(d[k]) for k in RECEPTIONS if k in d), 0.0)
+
+
+def model_inputs(feat: pd.DataFrame, scoring: str, current_season: int, live_week: tuple[int, int] | None = None,
+                 espn: pd.DataFrame | None = None) -> pd.DataFrame:
+    """`feat` plus espn_proj (ESPN's projection in this scoring) and espn_diff (espn_proj - base).
+
+    live_week = (season, week) re-fetches that week now, for projecting games that haven't kicked off. Missing
+    projections stay NaN; the model was trained with NaN before 2018, so it falls back gracefully.
+    feat.attrs["espn_live"] records whether the live fetch worked."""
+    feat = feat.drop(columns=["espn_proj", "espn_diff"], errors="ignore")
+    if espn is None:
+        seasons = [int(s) for s in sorted(feat["season"].unique()) if s >= FIRST_SEASON]
+        espn = load(seasons, current_season=current_season)
+    live_ok = None
+    if live_week is not None:
+        try:
+            wk = fetch_week(*live_week)
+            espn = pd.concat([espn[~((espn["season"] == live_week[0]) & (espn["week"] == live_week[1]))], wk],
+                             ignore_index=True)
+            live_ok = True
+        except requests.RequestException as e:
+            print(f"ESPN live projections unavailable ({e}); using the cached ones")
+            live_ok = False
+    espn = espn.dropna(subset=["espn_proj"])
+    if espn.empty:
+        out = feat.assign(espn_proj=np.nan)
+    else:
+        rec_off = 1.0 - REC_PTS[scoring]
+        espn = espn.assign(espn_proj=espn["espn_proj"] - rec_off * espn["proj_stats"].map(_receptions))
+        mapped = to_nflverse(espn, feat)[["player_id", "season", "week", "espn_proj"]]
+        out = feat.merge(mapped, on=["player_id", "season", "week"], how="left")
+        out.index = feat.index
+    out["espn_diff"] = out["espn_proj"] - out["base"]
+    out.attrs["espn_live"] = live_ok
+    return out
 
 
 def to_nflverse(espn: pd.DataFrame, feat: pd.DataFrame) -> pd.DataFrame:
@@ -100,6 +161,8 @@ def to_nflverse(espn: pd.DataFrame, feat: pd.DataFrame) -> pd.DataFrame:
     players = (feat.drop_duplicates("player_id", keep="last").set_index("player_id")[["player", "position"]]
                .assign(position=lambda d: d["position"].astype(str)))
     parts = [map_ids(g, players).reset_index() for _, g in espn.groupby(["season", "week"])]
+    if not parts:
+        return pd.DataFrame(columns=["player_id", *espn.columns])
     return pd.concat(parts, ignore_index=True).drop_duplicates(["player_id", "season", "week"])
 
 

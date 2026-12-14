@@ -71,7 +71,10 @@ with st.sidebar:
     )
     playoffs = st.checkbox("Include playoffs", value=False)
 
-    defaults = st.secrets.get("espn", {}) if hasattr(st, "secrets") else {}
+    try:  # .streamlit/secrets.toml is optional
+        defaults = st.secrets.get("espn", {})
+    except Exception:
+        defaults = {}
     with st.expander("ESPN league", expanded=False):
         league_id = st.text_input("League ID", str(defaults.get("league_id", "")), key="league_id",
                                   help="The leagueId= number in your ESPN league URL")
@@ -699,7 +702,7 @@ with tab_my:
 
 
 # ---------------------------------------------------------------- model
-APPROACH_COLORS = {"Baseline": "#a3a29c", "Baseline + Vegas": "#eb6834", "Model": "#2a78d6"}
+APPROACH_COLORS = {"Baseline": "#a3a29c", "Baseline + Vegas": "#eb6834", "ESPN": "#c4314b", "Model": "#2a78d6"}
 
 with tab_model:
     preds, model_meta, ready = model_predictions(scoring)
@@ -709,17 +712,21 @@ with tab_model:
         c[0].markdown(f"**Matchup model ({scoring})**: trained {model_meta['trained']} on {model_meta['rows']:,} "
                       f"player-games, {model.FIRST_SEASON}–{model_meta['season']} through week {model_meta['through_week']}.")
     else:
-        c[0].info(f"No model trained for {scoring} yet. Click **Train model** (about 1–2 minutes).")
+        c[0].info(f"No model trained for {scoring} yet. Click **Train model** (about 2–5 minutes).")
     if c[1].button("Train model" if not model_meta else "Retrain", key="train_model",
                    help="Refits on every game played so far. Do this once a week after Monday night."):
-        with st.spinner("Training… about 1–2 minutes"):
+        with st.spinner("Training… about 2–5 minutes"):
             model.train_final(scoring, CURRENT_SEASON)
         prediction_job.clear()
         last_predictions().pop(scoring, None)
         st.rerun()
     st.caption("The model predicts how far each player will beat or miss their baseline (a blend of season and "
-               "last-3 average) from the matchup, Vegas lines, game conditions and usage. Floor and ceiling are the "
-               "20th and 80th percentile outcomes. docs/MODEL_GUIDE.md explains how it works.")
+               "last-3 average) from the matchup, Vegas lines, game conditions, usage and ESPN's own projection. "
+               "For QB/RB/WR/TE it averages boosted trees with a sequence model that reads the player's last 10 "
+               "games. Floor and ceiling are the 20th and 80th percentile outcomes. docs/MODEL_GUIDE.md explains "
+               "how it works.")
+    if model_meta and not model_meta.get("sequence_model", False):
+        st.caption("Sequence model not in use (PyTorch isn't installed or the model predates it): trees only.")
     if not ready:
         wait_for_model(scoring, "This week's projections will appear below when it's done.")
 
@@ -733,12 +740,13 @@ with tab_model:
         allp = bt[bt["Position"] == "All"]
         k = st.columns(3)
         means = allp.groupby("Model")[["MAE", "Start/sit %"]].mean()
+        ref = "ESPN" if "ESPN" in means.index else "Baseline"
         k[0].metric("Start/sit accuracy", f"{means.loc['Model', 'Start/sit %']:.1f}%",
-                    delta=f"{means.loc['Model', 'Start/sit %'] - means.loc['Baseline', 'Start/sit %']:+.1f} vs baseline",
+                    delta=f"{means.loc['Model', 'Start/sit %'] - means.loc[ref, 'Start/sit %']:+.1f} vs {ref}",
                     help="Among pairs of players at the same position and week whose baselines are within 3 points, "
                          "how often the model picks the one who actually scored more. A coin flip is 50%.")
         k[1].metric("Avg miss (pts)", f"{means.loc['Model', 'MAE']:.2f}",
-                    delta=f"{means.loc['Model', 'MAE'] - means.loc['Baseline', 'MAE']:+.2f} vs baseline", delta_color="inverse",
+                    delta=f"{means.loc['Model', 'MAE'] - means.loc[ref, 'MAE']:+.2f} vs {ref}", delta_color="inverse",
                     help="Mean absolute error: average gap between projection and actual points.")
         mrow = allp[allp["Model"] == "Model"]
         k[2].metric("Below floor / above ceiling", f"{mrow['Below floor %'].mean():.0f}% / {mrow['Above ceiling %'].mean():.0f}%",
@@ -755,7 +763,8 @@ with tab_model:
         st.plotly_chart(fig, width="stretch")
         st.caption("Each season was predicted by a model trained only on earlier seasons, the same way it's used now. "
                    "Baseline = the player's blended average. Baseline + Vegas = a straight-line fit of baseline and "
-                   "Vegas implied totals, a strong simple competitor.")
+                   "Vegas implied totals, a strong simple competitor. ESPN = ESPN's own weekly projection; all four "
+                   "are graded on the same players (those ESPN projected). A tied projection counts as half right.")
         by_pos = bt.groupby(["Position", "Model"])[["Start/sit %", "MAE"]].mean().unstack("Model")
         by_pos.columns = [f"{m}: {stat}" for stat, m in by_pos.columns]
         order = ["All"] + model.POSITIONS
@@ -784,12 +793,15 @@ with tab_model:
             "Player": p["player"], "Pos": p["position"], "Team": p["team"],
             "Opp": np.where(p["venue"] == "Away", "@" + p["opp"], "vs " + p["opp"]),
             "Baseline": p["base"], "Model adj": p["matchup"], "Proj": p["proj"], "Low": p["floor"], "High": p["ceiling"],
+            "ESPN": p["espn_proj"] if "espn_proj" in p else np.nan,
             "Status": p["status"].fillna(""), "Role": role_label(p), "Exp share": p["exp_share"],
             "Teammates out": p["vac_share"], "Returning": p["ret_share"],
             "Implied total": p["implied_total"], "Opp allows to pos": p["opp_pos_allow"],
         }, index=p.index).sort_values("Proj", ascending=False)
         table = mark(table)
-        st.caption("Model adj = Proj minus Baseline. It mixes the matchup, Vegas lines and pulling unusually hot or "
+        if preds.attrs.get("espn_live") is False:
+            st.warning("Couldn't reach ESPN for this week's projections, so the model used its last saved copy (or none).")
+        st.caption("ESPN = ESPN's own projection, which the model uses as an input. Model adj = Proj minus Baseline. It mixes the matchup, Vegas lines and pulling unusually hot or "
                    "cold baselines back toward normal. “Opp allows to pos” = points the opponent allows to the position "
                    "relative to league average (1.2 = 20% more). Role = depth among players expected to play. "
                    "Exp share = expected share of the position's touches on his team, given who's playing. "
@@ -826,15 +838,22 @@ with tab_model:
     else:
         summary = tracking.week_summary(graded)
         tot = graded[(graded["proj"] >= 5) | (graded["base"] >= 5)]
-        m = st.columns(4)
+        m = st.columns(5)
+        et = tot[tot["espn_proj"].notna()]
         m[0].metric("Model avg miss", f"{np.mean(np.abs(tot['actual'] - tot['proj'])):.2f}",
                     f"{np.mean(np.abs(tot['actual'] - tot['proj'])) - np.mean(np.abs(tot['actual'] - tot['base'])):+.2f} vs baseline",
                     delta_color="inverse")
         m[1].metric("Baseline avg miss", f"{np.mean(np.abs(tot['actual'] - tot['base'])):.2f}")
-        m[2].metric("Inside Low–High", f"{100 * tot['in_range'].mean():.0f}%", "target 60%", delta_color="off")
-        m[3].metric("Weeks graded", len(summary))
+        if len(et):
+            ss_m = 100 * model._pair_accuracy(et.rename(columns={"actual": "y"}), "proj")
+            ss_e = 100 * model._pair_accuracy(et.rename(columns={"actual": "y"}), "espn_proj")
+            m[2].metric("Start/sit vs ESPN", f"{ss_m:.1f}%", f"{ss_m - ss_e:+.1f} vs ESPN's {ss_e:.1f}%",
+                        help="Close calls (baselines within 3 points) over every graded week, on players ESPN projected.")
+        m[3].metric("Inside Low–High", f"{100 * tot['in_range'].mean():.0f}%", "target 60%", delta_color="off")
+        m[4].metric("Weeks graded", len(summary))
         fig = go.Figure()
         for name, col, color in (("Baseline", "Baseline miss", APPROACH_COLORS["Baseline"]),
+                                 ("ESPN", "ESPN miss", APPROACH_COLORS["ESPN"]),
                                  ("Model", "Model miss", APPROACH_COLORS["Model"])):
             fig.add_scatter(x=summary["Week"], y=summary[col], name=name, mode="lines+markers",
                             line=dict(color=color, width=2.5))
@@ -842,10 +861,12 @@ with tab_model:
                           xaxis=dict(title="Week", dtick=1), legend=dict(orientation="h", y=1.1))
         st.plotly_chart(fig, width="stretch")
         st.dataframe(summary.style.format({c: "{:.1f}" for c in summary.columns if summary[c].dtype.kind == "f"}
-                                          | {"Model miss": "{:.2f}", "Baseline miss": "{:.2f}"}),
+                                          | {"Model miss": "{:.2f}", "Baseline miss": "{:.2f}", "ESPN miss": "{:.2f}"}),
                      hide_index=True, width="stretch")
         st.caption("Over fantasy-relevant players (projected or averaging 5+ points). Start/sit % = close calls "
-                   "(baselines within 3 points) the model got right; one week is a small sample, so expect swings.")
+                   "(baselines within 3 points) the model got right; one week is a small sample, so expect swings. "
+                   "ESPN columns use the players ESPN projected; “Model start/sit % (ESPN rows)” grades the model on "
+                   "those same players. Weeks before the model used ESPN were graded with ESPN's stored projection.")
 
         weeks = sorted(graded["week"].unique())
         c = st.columns([1, 2, 2])
@@ -860,7 +881,8 @@ with tab_model:
         gt = pd.DataFrame({
             "Player": g["player"].to_numpy(), "Pos": g["position"].to_numpy(), "Team": g["team"].to_numpy(),
             "Opp": np.where(g["venue"] == "Away", "@" + g["opp"], "vs " + g["opp"]),
-            "Baseline": g["base"].to_numpy(), "Proj": g["proj"].to_numpy(), "Low": g["floor"].to_numpy(),
+            "Baseline": g["base"].to_numpy(), "Proj": g["proj"].to_numpy(), "ESPN": g["espn_proj"].to_numpy(),
+            "Low": g["floor"].to_numpy(),
             "High": g["ceiling"].to_numpy(), "Actual": g["actual"].to_numpy(), "Miss": g["miss"].to_numpy(),
             "In range": np.where(g["in_range"], "✓", ""), "Source": g["source"].to_numpy(),
         }, index=g["player_id"].to_numpy()).sort_values("Proj", ascending=False)

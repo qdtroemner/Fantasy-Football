@@ -24,7 +24,8 @@ from . import data, model
 
 SNAP_DIR = model.MODEL_DIR / "snapshots"
 BEFORE, RECON = "Before kickoff", "Reconstructed"
-KEEP = ["player", "position", "team", "opp", "week", "game_id", "venue", "base", "proj", "floor", "ceiling", "status"]
+KEEP = ["player", "position", "team", "opp", "week", "game_id", "venue", "base", "proj", "floor", "ceiling", "status",
+        "espn_proj"]
 EASTERN = ZoneInfo("America/New_York")
 
 
@@ -81,7 +82,7 @@ def reconstruct(scoring: str, season: int, weeks: list[int] | None = None, progr
             continue
         progress(f"Week {week}: training on games before it…")
         train = usable[(usable["season"] < season) | ((usable["season"] == season) & (usable["week"] < week))]
-        out = test.join(model.predict(model.fit_models(train), test))
+        out = test.join(model.predict(model.fit_models(train, full=feat, target_season=season), test, full=feat))
         out = out.assign(position=out["position"].astype(str), status=np.nan, source=RECON,
                          saved=datetime.now(EASTERN).isoformat(timespec="minutes"))
         rows = out[["player_id"] + KEEP + ["source", "saved"]]
@@ -108,23 +109,45 @@ def grade(snaps: pd.DataFrame, log: pd.DataFrame, pts_col: str, season: int) -> 
     g["actual"] = actual.reindex(pd.MultiIndex.from_arrays([g["player_id"], g["game_id"]])).fillna(0.0).to_numpy()
     g["miss"] = g["actual"] - g["proj"]
     g["in_range"] = (g["actual"] >= g["floor"]) & (g["actual"] <= g["ceiling"])
-    return g
+    return g.assign(espn_proj=_espn_for(g, log, pts_col, season))
+
+
+def _espn_for(g: pd.DataFrame, log: pd.DataFrame, pts_col: str, season: int) -> pd.Series:
+    """ESPN's projection for each graded row: the one saved with the snapshot, else ESPN's stored projection for
+    that week (downloaded later; experiments/ found ESPN doesn't revise these after the games)."""
+    from . import espn_proj
+    saved = g["espn_proj"] if "espn_proj" in g else pd.Series(np.nan, index=g.index)
+    if saved.notna().all():
+        return saved
+    scoring = next((k for k, v in data.SCORING.items() if v == pts_col), "PPR")
+    feat = g.assign(season=season, base=g["base"])
+    try:
+        cached = espn_proj.model_inputs(feat, scoring, season)["espn_proj"]
+    except Exception as e:  # grading still works without ESPN
+        print(f"ESPN projections unavailable for grading ({e})")
+        return saved
+    return saved.fillna(pd.Series(cached.to_numpy(), index=g.index))
 
 
 def week_summary(graded: pd.DataFrame, min_proj: float = 5.0) -> pd.DataFrame:
-    """Per week: average miss for model vs. baseline, % inside Low-High, and close-call start/sit accuracy,
-    over fantasy-relevant players (projected or baseline at least min_proj)."""
+    """Per week: average miss for model vs. baseline and ESPN, % inside Low-High, and close-call start/sit
+    accuracy, over fantasy-relevant players (projected or baseline at least min_proj). ESPN columns use the
+    players ESPN projected."""
     rows = []
     for week, g in graded.groupby("week"):
         g = g[(g["proj"] >= min_proj) | (g["base"] >= min_proj)].rename(columns={"actual": "y"})
         if g.empty:
             continue
+        e = g[g["espn_proj"].notna()] if "espn_proj" in g else g.iloc[:0]
         rows.append({"Week": int(week), "Players": len(g),
                      "Model miss": float(np.mean(np.abs(g["y"] - g["proj"]))),
                      "Baseline miss": float(np.mean(np.abs(g["y"] - g["base"]))),
                      "In range %": float(100 * g.loc[g["status"].isna() | (g["proj"] > 0)].pipe(
                          lambda d: ((d["y"] >= d["floor"]) & (d["y"] <= d["ceiling"])).mean())),
+                     "ESPN miss": float(np.mean(np.abs(e["y"] - e["espn_proj"]))) if len(e) else np.nan,
                      "Model start/sit %": 100 * model._pair_accuracy(g, "proj"),
+                     "ESPN start/sit %": 100 * model._pair_accuracy(e, "espn_proj") if len(e) else np.nan,
+                     "Model start/sit % (ESPN rows)": 100 * model._pair_accuracy(e, "proj") if len(e) else np.nan,
                      "Baseline start/sit %": 100 * model._pair_accuracy(g, "base"),
                      "Source": ", ".join(sorted(g["source"].unique()))})
     return pd.DataFrame(rows)

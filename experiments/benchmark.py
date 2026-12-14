@@ -5,6 +5,9 @@ Also runs the plan's three checks on ESPN's data (is it pre-kickoff, byes/inacti
 Seasons: the walk-forward grade covers the tuning seasons 2018-2023 only. 2024-2026 stay held out for the single
 final test (TRAINING_PLAN section 4); the ESPN data checks below do look at 2026, but only at ESPN's numbers.
 
+"Our model" here is the model as of commit 544fba6 (single trees, no ESPN input). fantasy.model has since changed
+(ESPN input, bagged trees, sequence model), so a re-run grades the new model instead.
+
 Run from the project root (about 10 minutes):
   .venv/bin/python -m experiments.benchmark
 """
