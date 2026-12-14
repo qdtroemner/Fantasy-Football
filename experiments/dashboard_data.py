@@ -29,6 +29,12 @@ GROUPS = [  # (experiment prefix, group label), first match wins
     ("xfp-", "Expected points and EPA"),
     ("more-seasons-", "Older seasons (1999+, 2006+)"),
     ("step4-", "Teammates, QB, game script"),
+    ("window-", "Training window (refit every week)"),
+    ("weather-", "Weather"),
+    ("components-", "Predict the parts (stacking)"),
+    ("ranking-", "Ranking objective"),
+    ("experts-", "Other experts (Sleeper, FantasyPros)"),
+    ("e3-sleeper-", "Full model + Sleeper"),
 ]
 
 
@@ -42,6 +48,16 @@ REFS = [
     ("Teammates, QB, game script", "Reference: bagged trees (variant E)", 65.676, 64.846, "All",
      "experiments/step4_context.log"),
     ("Older seasons (1999+, 2006+)", "Reference: trees, 2012+", 65.693, 64.846, "All", "experiments/more_seasons.log"),
+    ("Training window (refit every week)", "Reference: one model per season", 65.676, 64.846, "All",
+     "experiments/window_test.log"),
+    ("Weather", "Reference: bagged trees (variant E)", 65.676, 64.846, "All", "experiments/weather_test.log"),
+    ("Predict the parts (stacking)", "Reference: bagged trees (variant E)", 65.676, 64.846, "All",
+     "experiments/component_test.log"),
+    ("Ranking objective", "Reference: bagged trees (variant E)", 65.676, 64.846, "All", "experiments/ranking_test.log"),
+    ("Other experts (Sleeper, FantasyPros)", "Reference: bagged trees (variant E)", 65.676, 64.846, "All",
+     "experiments/experts_test.log"),
+    ("Full model + Sleeper", "Reference: E3, rebuilt in the same run", 65.856, 64.846, "All",
+     "experiments/e3_sleeper.log"),
     ("Older seasons (1999+, 2006+)", "Reference: GRU, 2012+", 66.516, 65.693, "QB/RB/WR/TE",
      "experiments/more_seasons_gru.log"),
     ("Older seasons (1999+, 2006+)", "Reference: blend, 2012+", 66.677, 65.693, "QB/RB/WR/TE",
@@ -77,7 +93,16 @@ def label(exp: str, prefix: str) -> str:
             "game-script": "+ game script", "team-context": "+ team context",
             "per-position-models": "Separate QB/RB/WR/TE models", "2006+": "Trees, 2006+", "1999+": "Trees, 1999+",
             "GRU-1999+": "GRU, 1999+", "GRU-2006+": "GRU, 2006+", "blend-1999+": "Blend, 1999+",
-            "blend-2006+": "Blend, 2006+"}.get(s, s)
+            "blend-2006+": "Blend, 2006+", "expanding": "Every game before the week",
+            "rolling3": "Last 3 seasons before the week", "weighted": "Every game before, recent weighted more",
+            "no-weather": "Temperature and wind removed", "game-weather": "Play-by-play game weather (incl. rain/snow)",
+            "player-weather": "+ player and QB bad-weather history", "comp_pts-alone": "Parts combined by scoring, alone",
+            "team-points": "+ predicted team points", "components": "+ all component predictions", "ranker": "Pairwise ranker alone",
+            "rank": "Ranker averaged with trees", "Sleeper": "+ Sleeper projection", "FantasyPros": "+ FantasyPros rank",
+            "both": "+ Sleeper and FantasyPros", "Sleeper-alone": "Sleeper projection alone (no model)",
+            "ESPN-+-Sleeper-average": "ESPN and Sleeper averaged (no model)",
+            "E3-plus-Sleeper": "E3 + Sleeper (trees and GRU)", "Sleeper-in-trees-only": "Sleeper in the trees only",
+            "Sleeper-in-GRU-only": "Sleeper in the GRU only"}.get(s, s)
 
 
 def meta(desc: str) -> list[dict]:
