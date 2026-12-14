@@ -5,3 +5,4 @@ __pycache__/
 # nflverse cache re-downloads automatically; keep only the trained model
 data/*
 !data/model/
+experiments/results.lock

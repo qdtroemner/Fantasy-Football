@@ -1,0 +1,41 @@
+25/301 configs, 2s
+50/301 configs, 3s
+75/301 configs, 4s
+100/301 configs, 4s
+125/301 configs, 5s
+150/301 configs, 6s
+175/301 configs, 7s
+200/301 configs, 8s
+225/301 configs, 9s
+250/301 configs, 10s
+275/301 configs, 11s
+300/301 configs, 12s
+301/301 configs, 13s
+
+Incumbent:
+ ss select     54.835813
+ss confirm    52.737459
+ss            53.932707
+MAE            3.582952
+ss 2019       53.582803
+ss 2020       55.435847
+ss 2021       55.427421
+ss 2022       52.609124
+ss 2023       52.874978
+params               {}
+
+Top 10 on 2019-2021:
+      ss select  ss confirm      ss    MAE  ss 2019  ss 2020  ss 2021  ss 2022  ss 2023                                                                                                                                                                         params
+19      56.991      52.754  55.168  3.563   55.474   57.434   57.972   51.838   53.737      {"early_stopping": true, "l2_regularization": 0, "learning_rate": 0.1, "max_depth": 3, "max_features": 0.5, "max_iter": 200, "max_leaf_nodes": 5, "min_samples_leaf": 20}
+140     56.907      52.432  54.981  3.563   56.011   57.786   56.910   51.559   53.367     {"early_stopping": false, "l2_regularization": 10, "learning_rate": 0.1, "max_depth": 3, "max_features": 0.7, "max_iter": 50, "max_leaf_nodes": 5, "min_samples_leaf": 20}
+13      56.888      52.882  55.164  3.562   55.971   57.277   57.368   52.347   53.455     {"early_stopping": true, "l2_regularization": 1, "learning_rate": 0.1, "max_depth": 5, "max_features": 0.7, "max_iter": 400, "max_leaf_nodes": 5, "min_samples_leaf": 100}
+20      56.888      52.882  55.164  3.562   55.971   57.277   57.368   52.347   53.455     {"early_stopping": true, "l2_regularization": 1, "learning_rate": 0.1, "max_depth": 5, "max_features": 0.7, "max_iter": 100, "max_leaf_nodes": 5, "min_samples_leaf": 100}
+215     56.779      53.450  55.347  3.565   55.016   57.512   57.716   52.658   54.299    {"early_stopping": true, "l2_regularization": 10, "learning_rate": 0.1, "max_depth": 3, "max_features": 0.7, "max_iter": 400, "max_leaf_nodes": 5, "min_samples_leaf": 400}
+121     56.766      52.805  55.062  3.563   55.593   56.768   57.844   52.281   53.367  {"early_stopping": true, "l2_regularization": 0, "learning_rate": 0.1, "max_depth": null, "max_features": 1.0, "max_iter": 100, "max_leaf_nodes": 5, "min_samples_leaf": 100}
+229     56.766      52.576  54.963  3.566   55.155   57.316   57.734   52.461   52.699     {"early_stopping": true, "l2_regularization": 0, "learning_rate": 0.1, "max_depth": 3, "max_features": 0.5, "max_iter": 100, "max_leaf_nodes": 15, "min_samples_leaf": 20}
+188     56.760      53.281  55.262  3.571   55.394   57.297   57.514   52.658   53.948    {"early_stopping": true, "l2_regularization": 10, "learning_rate": 0.05, "max_depth": 5, "max_features": 1.0, "max_iter": 400, "max_leaf_nodes": 8, "min_samples_leaf": 50}
+143     56.721      52.305  54.820  3.574   53.881   57.591   58.521   52.100   52.523    {"early_stopping": true, "l2_regularization": 10, "learning_rate": 0.05, "max_depth": 3, "max_features": 0.5, "max_iter": 50, "max_leaf_nodes": 5, "min_samples_leaf": 200}
+96      56.721      53.467  55.321  3.568   54.100   57.826   58.100   52.593   54.405      {"early_stopping": true, "l2_regularization": 0, "learning_rate": 0.1, "max_depth": 3, "max_features": 0.7, "max_iter": 50, "max_leaf_nodes": 5, "min_samples_leaf": 200}
+
+Best on select: +2.155 vs incumbent; on confirm (2022-2023): +0.017
+Top 10 mean on confirm: +0.146 vs incumbent
