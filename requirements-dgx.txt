@@ -1,0 +1,9 @@
+# Extra packages for the DGX Spark experiments (ARM64 + NVIDIA GB10), on top of requirements.txt.
+# PyTorch's CUDA build comes from its own index:
+#   .venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cu130
+#   .venv/bin/pip install -r requirements-dgx.txt
+# Checked 2026-12-13: torch 2.14.1+cu130 and xgboost 3.4.1 run on CUDA. The lightgbm 4.7.0 aarch64 wheel has
+# no CUDA tree learner (device="cuda" fails); device="gpu" (OpenCL) works.
+xgboost
+lightgbm
+requests
