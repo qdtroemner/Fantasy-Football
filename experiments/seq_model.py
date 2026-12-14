@@ -148,12 +148,12 @@ def predict(net, Tq, TS, mask):
     return torch.cat(out).cpu().numpy()
 
 
-def walk_forward(f, seq_all, stat_all, use_seq=True, seeds=5, verbose=True, **cfg):
+def walk_forward(f, seq_all, stat_all, use_seq=True, seeds=5, verbose=True, test=H.TEST, **cfg):
     ok = f["y"].notna() & f["base"].notna()
     resid = (f["y"] - f["base"]).fillna(0).to_numpy()
-    sd = float(resid[ok & (f["season"] < min(H.TEST))].std())
+    sd = float(resid[ok & (f["season"] < min(test))].std())
     pred = pd.Series(np.nan, index=f.index)
-    for s in H.TEST:
+    for s in test:
         t0 = time.time()
         fit_mask = (ok & (f["season"] < s)).to_numpy()
         sq, S = _norm(fit_mask, seq_all, stat_all)
