@@ -6,4 +6,5 @@
 # no CUDA tree learner (device="cuda" fails); device="gpu" (OpenCL) works.
 xgboost
 lightgbm
+catboost  # 1.2.10 aarch64 wheel; task_type="GPU" works on the GB10 (step 3.5 used CPU)
 requests

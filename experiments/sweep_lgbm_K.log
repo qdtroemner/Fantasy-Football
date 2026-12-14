@@ -1,0 +1,35 @@
+25/151 configs, 1s
+50/151 configs, 2s
+75/151 configs, 3s
+100/151 configs, 4s
+125/151 configs, 5s
+150/151 configs, 6s
+151/151 configs, 6s
+
+Incumbent:
+ ss select     55.002565
+ss confirm    52.593158
+ss            53.965587
+MAE            3.596838
+ss 2019        54.59793
+ss 2020       55.063663
+ss 2021       55.317591
+ss 2022       51.837873
+ss 2023       53.402497
+params               {}
+
+Top 10 on 2019-2021:
+      ss select  ss confirm      ss    MAE  ss 2019  ss 2020  ss 2021  ss 2022  ss 2023                                                                                                                                                                                     params
+9       56.972      54.155  55.759  3.559   55.474   57.140   58.191   53.348   55.020   {"colsample_bytree": 0.5, "learning_rate": 0.05, "max_depth": 3, "min_child_samples": 400, "n_estimators": 100, "num_leaves": 8, "reg_lambda": 0, "subsample": 0.8, "subsample_freq": 1}
+135     56.920      53.561  55.474  3.557   56.270   57.218   57.240   52.658   54.528    {"colsample_bytree": 0.5, "learning_rate": 0.02, "max_depth": 3, "min_child_samples": 50, "n_estimators": 400, "num_leaves": 3, "reg_lambda": 1, "subsample": 0.8, "subsample_freq": 1}
+83      56.920      53.968  55.650  3.564   56.290   57.943   56.544   53.003   55.003    {"colsample_bytree": 1.0, "learning_rate": 0.02, "max_depth": 5, "min_child_samples": 20, "n_estimators": 200, "num_leaves": 8, "reg_lambda": 1, "subsample": 0.8, "subsample_freq": 1}
+112     56.811      53.026  55.182  3.561   56.489   56.807   57.111   52.527   53.561    {"colsample_bytree": 0.7, "learning_rate": 0.02, "max_depth": 3, "min_child_samples": 50, "n_estimators": 200, "num_leaves": 5, "reg_lambda": 1, "subsample": 0.8, "subsample_freq": 1}
+76      56.792      53.578  55.409  3.563   55.951   56.846   57.514   52.708   54.510  {"colsample_bytree": 0.5, "learning_rate": 0.02, "max_depth": -1, "min_child_samples": 100, "n_estimators": 200, "num_leaves": 5, "reg_lambda": 1, "subsample": 0.8, "subsample_freq": 1}
+92      56.766      52.933  55.116  3.566   56.150   57.003   57.111   52.363   53.543                          {"colsample_bytree": 0.5, "learning_rate": 0.1, "max_depth": -1, "min_child_samples": 20, "n_estimators": 50, "num_leaves": 5, "reg_lambda": 1, "subsample": 1.0}
+87      56.689      53.561  55.343  3.557   56.310   56.905   56.837   52.691   54.493  {"colsample_bytree": 1.0, "learning_rate": 0.02, "max_depth": 3, "min_child_samples": 100, "n_estimators": 400, "num_leaves": 3, "reg_lambda": 10, "subsample": 0.8, "subsample_freq": 1}
+60      56.651      53.247  55.186  3.565   55.693   56.474   57.697   52.675   53.860                         {"colsample_bytree": 0.5, "learning_rate": 0.02, "max_depth": 3, "min_child_samples": 50, "n_estimators": 200, "num_leaves": 5, "reg_lambda": 0, "subsample": 1.0}
+145     56.619      53.400  55.233  3.562   55.852   57.003   56.965   52.150   54.739                         {"colsample_bytree": 0.7, "learning_rate": 0.02, "max_depth": 3, "min_child_samples": 50, "n_estimators": 400, "num_leaves": 3, "reg_lambda": 1, "subsample": 1.0}
+103     56.587      53.289  55.168  3.563   55.235   55.769   58.594   52.068   54.598                        {"colsample_bytree": 0.7, "learning_rate": 0.02, "max_depth": 3, "min_child_samples": 400, "n_estimators": 400, "num_leaves": 3, "reg_lambda": 1, "subsample": 1.0}
+
+Best on select: +1.969 vs incumbent; on confirm (2022-2023): +1.562
+Top 10 mean on confirm: +0.879 vs incumbent

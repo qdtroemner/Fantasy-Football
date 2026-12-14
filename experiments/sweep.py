@@ -1,4 +1,5 @@
-"""Step 3.1: hyperparameter sweep for variant E's trees (HistGradientBoosting), per position group.
+"""Step 3.1: hyperparameter sweep for variant E's trees, per position group and learner (HistGradientBoosting,
+LightGBM or CatBoost).
 
 Random search over tree settings for each group (Skill, K, DST) separately; every config is a full walk-forward
 over 2019-2023. To avoid picking a lucky config out of hundreds, configs are *selected* on 2019-2021 and the
@@ -8,10 +9,12 @@ The tree fits are small (3 s for a whole walk-forward), so the DGX helps by runn
 cores; XGBoost on the GPU was slower here and slightly worse (see results.csv, step3-xgb-check).
 
 Run from the project root (background):
-  .venv/bin/python -m experiments.sweep Skill 1200
+  .venv/bin/python -m experiments.sweep Skill 1200          # HGB (default learner)
   .venv/bin/python -m experiments.sweep K 300
-  .venv/bin/python -m experiments.sweep DST 300
-Writes data/experiments/sweep_{group}.parquet and appends to experiments/results.csv.
+  .venv/bin/python -m experiments.sweep Skill 300 lgbm      # or catb
+Writes data/experiments/sweep_{group}.parquet (HGB) or sweep_{learner}_{group}.parquet and appends to
+experiments/results.csv. Each learner's incumbent is its own default (harness.LGB_DEFAULT, CB_DEFAULT: E's HGB
+settings translated).
 """
 import json
 import os
@@ -34,13 +37,28 @@ SPACE = {
     "small": dict(learning_rate=[0.02, 0.05, 0.1], max_iter=[50, 100, 200, 400], max_leaf_nodes=[3, 5, 8, 15],
                   min_samples_leaf=[20, 50, 100, 200, 400], l2_regularization=[0, 1, 10], max_features=[1.0, 0.7, 0.5],
                   early_stopping=[True, False], max_depth=[None, 3, 5]),
+    "lgbm_Skill": dict(learning_rate=[0.02, 0.03, 0.05, 0.08, 0.12], n_estimators=[100, 200, 300, 500, 800, 1200],
+                       num_leaves=[7, 15, 31, 63, 127], min_child_samples=[25, 50, 100, 200, 400, 800, 1600],
+                       reg_lambda=[0, 0.3, 1, 3, 10, 30], colsample_bytree=[1.0, 0.8, 0.6, 0.4],
+                       subsample=[1.0, 0.8, 0.6], max_depth=[-1, 4, 6, 8], min_split_gain=[0.0, 0.1, 1.0]),
+    "lgbm_small": dict(learning_rate=[0.02, 0.05, 0.1], n_estimators=[50, 100, 200, 400], num_leaves=[3, 5, 8, 15],
+                       min_child_samples=[20, 50, 100, 200, 400], reg_lambda=[0, 1, 10],
+                       colsample_bytree=[1.0, 0.7, 0.5], subsample=[1.0, 0.8], max_depth=[-1, 3, 5]),
+    "catb_Skill": dict(learning_rate=[0.02, 0.03, 0.05, 0.08, 0.12], iterations=[200, 300, 500, 800, 1200],
+                       depth=[4, 5, 6, 7, 8], l2_leaf_reg=[1, 3, 10, 30], rsm=[1.0, 0.8, 0.6, 0.4],
+                       random_strength=[0.5, 1, 2], bagging_temperature=[0, 0.5, 1],
+                       grow_policy=["SymmetricTree", "SymmetricTree", "Depthwise"],
+                       min_data_in_leaf=[25, 100, 400, 1600]),
+    "catb_small": dict(learning_rate=[0.02, 0.05, 0.1], iterations=[50, 100, 200, 400, 800], depth=[2, 3, 4, 5],
+                       l2_leaf_reg=[1, 3, 10, 30], rsm=[1.0, 0.7, 0.5], random_strength=[0.5, 1, 2],
+                       bagging_temperature=[0, 1]),
 }
-INCUMBENT = {"Skill": {}, "K": {}, "DST": {}}  # = model.HGB_PARAMS | GROUP_PARAMS (E's settings)
+INCUMBENT = {"Skill": {}, "K": {}, "DST": {}}  # each learner's defaults (for HGB: model.HGB_PARAMS | GROUP_PARAMS)
 
 _W = {}
 
 
-def _init(group):
+def _init(group, learner="hgb"):
     f = H.load_feat()
     u = H.usable(f)
     rows = H.graded_rows(u)
@@ -50,7 +68,7 @@ def _init(group):
         i.append(a), j.append(b), season.append(np.full(len(a), s)), pos.append(np.full(len(a), str(p)))
     i, j = np.concatenate(i), np.concatenate(j)
     y = rows["y"].to_numpy()
-    _W.update(group=group, u=u, rows=rows, i=i, j=j, truth=np.sign(y[i] - y[j]), season=np.concatenate(season),
+    _W.update(group=group, learner=learner, u=u, rows=rows, i=i, j=j, truth=np.sign(y[i] - y[j]), season=np.concatenate(season),
               pos=np.concatenate(pos), y=y)
 
 
@@ -71,13 +89,17 @@ def _score(p: np.ndarray) -> dict:
 def _run(params: dict) -> dict:
     g = _W["group"]
     t = time.time()
-    pred = H.walk_forward(_W["u"], H.hgb({g: params}), groups=[g])
+    if _W["learner"] == "lgbm" and params.get("subsample", 1.0) < 1:
+        params = params | {"subsample_freq": 1}  # LightGBM only row-samples when subsample_freq > 0
+    if params.get("grow_policy", "SymmetricTree") == "SymmetricTree":
+        params = {k: v for k, v in params.items() if k != "min_data_in_leaf"}  # only used by Depthwise
+    pred = H.walk_forward(_W["u"], H.LEARNERS[_W["learner"]]({g: params}), groups=[g])
     p = pred.reindex(_W["rows"]["index"]).to_numpy()
     return {"params": json.dumps(params, sort_keys=True), **_score(p), "secs": time.time() - t}
 
 
-def sample(group: str, n: int, seed: int = 0) -> list[dict]:
-    space = SPACE["Skill" if group == "Skill" else "small"]
+def sample(group: str, n: int, seed: int = 0, learner: str = "hgb") -> list[dict]:
+    space = SPACE[("" if learner == "hgb" else learner + "_") + ("Skill" if group == "Skill" else "small")]
     rng = np.random.default_rng(seed)
     seen, out = set(), [INCUMBENT[group]]
     while len(out) < n + 1:
@@ -90,19 +112,20 @@ def sample(group: str, n: int, seed: int = 0) -> list[dict]:
     return out
 
 
-def main(group: str, n: int, workers: int = 18):
+def main(group: str, n: int, learner: str = "hgb", workers: int = 18):
     from multiprocessing import get_context
-    configs = sample(group, n)
+    configs = sample(group, n, learner=learner)
+    tag = "" if learner == "hgb" else f"{learner}_"
     t = time.time()
     rows = []
-    with get_context("fork").Pool(workers, initializer=_init, initargs=(group,)) as pool:
+    with get_context("fork").Pool(workers, initializer=_init, initargs=(group, learner)) as pool:
         for k, r in enumerate(pool.imap_unordered(_run, configs), 1):
             rows.append(r)
             if k % 25 == 0 or k == len(configs):
                 print(f"{k}/{len(configs)} configs, {time.time() - t:.0f}s", flush=True)
     df = pd.DataFrame(rows)
     df["incumbent"] = df["params"] == json.dumps(INCUMBENT[group])
-    df.to_parquet(H.benchmark.OUT / f"sweep_{group}.parquet")
+    df.to_parquet(H.benchmark.OUT / f"sweep_{tag}{group}.parquet")
 
     inc = df[df["incumbent"]].iloc[0]
     df = df.sort_values("ss select", ascending=False)
@@ -123,10 +146,11 @@ def main(group: str, n: int, workers: int = 18):
         long.append({"test_season": "2019-2023 all pairs", "position": group, "predictor": "Model",
                      "Start/sit %": r["ss"], "MAE": r["MAE"], "train_seasons": "walk-forward", "config": r["params"],
                      **{f"select 2019-21": r["ss select"], "confirm 2022-23": r["ss confirm"]}})
-    results.log(f"step3-sweep-{group}", {"learner": "HGB", "base": "variant E features", "n_configs": len(df),
+    results.log(f"step3-sweep-{tag.replace('_', '-')}{group}", {"learner": {"hgb": "HGB", "lgbm": "LightGBM",
+                                                                           "catb": "CatBoost"}[learner], "base": "variant E features", "n_configs": len(df),
                                          "objective": "start/sit all pairs; select 2019-21, confirm 2022-23"},
                 pd.DataFrame(long))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 300)
+    main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 300, sys.argv[3] if len(sys.argv) > 3 else "hgb")

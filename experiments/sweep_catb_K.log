@@ -1,0 +1,35 @@
+25/151 configs, 4s
+50/151 configs, 8s
+75/151 configs, 11s
+100/151 configs, 14s
+125/151 configs, 16s
+150/151 configs, 21s
+151/151 configs, 21s
+
+Incumbent:
+ ss select     55.887635
+ss confirm    54.027672
+ss             55.08713
+MAE            3.569145
+ss 2019       54.717357
+ss 2020       56.767875
+ss 2021       56.141314
+ss 2022       52.904496
+ss 2023       55.231229
+params               {}
+
+Top 10 on 2019-2021:
+      ss select  ss confirm      ss    MAE  ss 2019  ss 2020  ss 2021  ss 2022  ss 2023                                                                                                                                   params
+108     56.805      52.687  55.032  3.570   55.912   57.218   57.240   50.525   55.003     {"bagging_temperature": 0, "depth": 5, "iterations": 50, "l2_leaf_reg": 3, "learning_rate": 0.1, "random_strength": 0.5, "rsm": 0.7}
+147     56.593      53.170  55.120  3.575   56.051   57.179   56.544   52.215   54.194    {"bagging_temperature": 0, "depth": 5, "iterations": 200, "l2_leaf_reg": 30, "learning_rate": 0.02, "random_strength": 1, "rsm": 1.0}
+140     56.478      53.501  55.197  3.571   55.553   57.081   56.764   52.265   54.827    {"bagging_temperature": 1, "depth": 3, "iterations": 400, "l2_leaf_reg": 30, "learning_rate": 0.02, "random_strength": 1, "rsm": 0.7}
+76      56.465      53.561  55.215  3.569   55.832   57.042   56.507   52.560   54.633  {"bagging_temperature": 1, "depth": 5, "iterations": 400, "l2_leaf_reg": 30, "learning_rate": 0.02, "random_strength": 0.5, "rsm": 0.5}
+135     56.465      53.561  55.215  3.569   55.832   57.042   56.507   52.560   54.633  {"bagging_temperature": 0, "depth": 5, "iterations": 400, "l2_leaf_reg": 30, "learning_rate": 0.02, "random_strength": 0.5, "rsm": 0.5}
+50      56.458      53.450  55.164  3.578   55.653   56.768   56.910   52.281   54.704   {"bagging_temperature": 0, "depth": 2, "iterations": 100, "l2_leaf_reg": 10, "learning_rate": 0.1, "random_strength": 0.5, "rsm": 1.0}
+90      56.433      53.866  55.328  3.574   55.872   56.709   56.690   52.872   54.932  {"bagging_temperature": 0, "depth": 4, "iterations": 100, "l2_leaf_reg": 30, "learning_rate": 0.05, "random_strength": 0.5, "rsm": 0.7}
+80      56.407      53.476  55.146  3.573   55.932   56.709   56.562   52.068   54.985   {"bagging_temperature": 0, "depth": 4, "iterations": 200, "l2_leaf_reg": 3, "learning_rate": 0.02, "random_strength": 0.5, "rsm": 0.5}
+22      56.401      53.315  55.073  3.567   55.454   57.120   56.599   52.511   54.176     {"bagging_temperature": 0, "depth": 5, "iterations": 400, "l2_leaf_reg": 1, "learning_rate": 0.02, "random_strength": 1, "rsm": 0.7}
+116     56.375      53.077  54.956  3.574   55.912   57.062   56.160   51.707   54.545  {"bagging_temperature": 1, "depth": 4, "iterations": 100, "l2_leaf_reg": 10, "learning_rate": 0.05, "random_strength": 0.5, "rsm": 0.5}
+
+Best on select: +0.917 vs incumbent; on confirm (2022-2023): -1.341
+Top 10 mean on confirm: -0.661 vs incumbent

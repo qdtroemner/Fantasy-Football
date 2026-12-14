@@ -1,0 +1,41 @@
+25/301 configs, 141s
+50/301 configs, 280s
+75/301 configs, 378s
+100/301 configs, 492s
+125/301 configs, 615s
+150/301 configs, 705s
+175/301 configs, 800s
+200/301 configs, 932s
+225/301 configs, 1035s
+250/301 configs, 1167s
+275/301 configs, 1292s
+300/301 configs, 1484s
+301/301 configs, 1529s
+
+Incumbent:
+ ss select     66.049649
+ss confirm    66.618152
+ss            66.294334
+MAE            4.023211
+ss 2019       65.755896
+ss 2020        65.99386
+ss 2021       66.354532
+ss 2022       66.691482
+ss 2023       66.547602
+params               {}
+
+Top 10 on 2019-2021:
+      ss select  ss confirm      ss    MAE  ss 2019  ss 2020  ss 2021  ss 2022  ss 2023                                                                                                                                                                                      params
+24      66.135      66.659  66.361  4.014   65.916   66.067   66.387   66.825   66.500                     {"bagging_temperature": 1, "depth": 7, "grow_policy": "SymmetricTree", "iterations": 800, "l2_leaf_reg": 30, "learning_rate": 0.02, "random_strength": 0.5, "rsm": 1.0}
+222     66.126      66.607  66.333  4.010   65.845   66.126   66.368   66.718   66.501                    {"bagging_temperature": 0, "depth": 6, "grow_policy": "SymmetricTree", "iterations": 1200, "l2_leaf_reg": 30, "learning_rate": 0.02, "random_strength": 0.5, "rsm": 0.4}
+84      66.125      66.531  66.300  4.015   65.923   66.043   66.376   66.696   66.371  {"bagging_temperature": 1, "depth": 5, "grow_policy": "Depthwise", "iterations": 800, "l2_leaf_reg": 3, "learning_rate": 0.02, "min_data_in_leaf": 25, "random_strength": 0.5, "rsm": 0.6}
+290     66.110      66.616  66.328  4.014   65.860   66.034   66.396   66.682   66.553                     {"bagging_temperature": 1, "depth": 8, "grow_policy": "SymmetricTree", "iterations": 800, "l2_leaf_reg": 10, "learning_rate": 0.02, "random_strength": 0.5, "rsm": 1.0}
+10      66.103      66.534  66.289  4.013   65.734   66.071   66.451   66.597   66.474                       {"bagging_temperature": 0, "depth": 6, "grow_policy": "SymmetricTree", "iterations": 500, "l2_leaf_reg": 30, "learning_rate": 0.05, "random_strength": 1, "rsm": 1.0}
+148     66.095      66.650  66.334  4.015   65.750   66.098   66.391   66.729   66.573                     {"bagging_temperature": 0.5, "depth": 7, "grow_policy": "SymmetricTree", "iterations": 800, "l2_leaf_reg": 10, "learning_rate": 0.02, "random_strength": 1, "rsm": 1.0}
+156     66.086      66.564  66.292  4.014   65.840   66.071   66.310   66.686   66.448                       {"bagging_temperature": 1, "depth": 8, "grow_policy": "SymmetricTree", "iterations": 800, "l2_leaf_reg": 30, "learning_rate": 0.03, "random_strength": 1, "rsm": 0.8}
+48      66.078      66.494  66.257  4.010   65.894   65.899   66.404   66.555   66.435                   {"bagging_temperature": 0.5, "depth": 7, "grow_policy": "SymmetricTree", "iterations": 300, "l2_leaf_reg": 30, "learning_rate": 0.08, "random_strength": 0.5, "rsm": 0.6}
+194     66.077      66.552  66.282  4.022   65.710   66.140   66.336   66.605   66.502                     {"bagging_temperature": 0.5, "depth": 6, "grow_policy": "SymmetricTree", "iterations": 500, "l2_leaf_reg": 10, "learning_rate": 0.03, "random_strength": 1, "rsm": 0.6}
+277     66.073      66.545  66.276  4.013   65.773   66.053   66.350   66.681   66.414                     {"bagging_temperature": 1, "depth": 5, "grow_policy": "SymmetricTree", "iterations": 300, "l2_leaf_reg": 30, "learning_rate": 0.08, "random_strength": 0.5, "rsm": 0.6}
+
+Best on select: +0.085 vs incumbent; on confirm (2022-2023): +0.041
+Top 10 mean on confirm: -0.043 vs incumbent
