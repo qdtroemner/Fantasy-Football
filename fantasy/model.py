@@ -21,7 +21,7 @@ import pandas as pd
 from scipy.stats import spearmanr
 from sklearn.ensemble import HistGradientBoostingRegressor
 
-from . import data, espn_proj, roles, seq
+from . import data, espn_proj, roles, seq, sleeper_proj
 from .bag import BAG, BAG_MAX_FEATURES, Bag  # noqa: F401 (BAG constants re-exported)
 from .data import CACHE_DIR, DST, KICKER
 
@@ -45,6 +45,8 @@ FEATURES = {
     "Position": ["position"],
     # ESPN's own projection for the game (2018 on; missing before, which the trees handle). See MODEL_GUIDE 11.
     "ESPN": ["espn_proj", "espn_diff"],
+    # Sleeper's projection (2018 on), a second expert: +0.19 start/sit on top of E3. See MODEL_GUIDE 11.
+    "Sleeper": ["sl_proj", "sl_diff"],
 }
 FEATURE_COLS = [f for group in FEATURES.values() for f in group]
 # Built and backtested, but not used: no gain over the inputs above (see MODEL_GUIDE.md, section 3c).
@@ -73,6 +75,7 @@ FEATURE_LABELS = {
     "opp_ypc_allowed": "Opp yards per carry allowed", "opp_ypa_allowed": "Opp yards per dropback allowed",
     "exp_rush_rate": "Expected run rate this game (own rate + opp funnel)",
     "espn_proj": "ESPN's projection", "espn_diff": "ESPN's projection minus baseline",
+    "sl_proj": "Sleeper's projection", "sl_diff": "Sleeper's projection minus baseline",
 }
 HGB_PARAMS = dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=200, l2_regularization=1.0,
                   categorical_features="from_dtype", random_state=0)
@@ -135,6 +138,9 @@ def upcoming_rows(log: pd.DataFrame, season: int, current_season: int, status: p
         act = status[status["status"] == "ACT"].set_index("player_id")["team"]
         back = last["player_id"].map(act).eq(last["team"])
     active = last[last["player_id"].isin(recent) | back][["player_id", "player", "position", "headshot_url", "team"]]
+    if status is not None:  # a player traded since his last game plays for his new team
+        now_on = status[status["status"] == "ACT"].set_index("player_id")["team"]
+        active["team"] = active["player_id"].map(now_on).fillna(active["team"])
     sides = pd.concat([games[["game_id", "week", "home_team", "away_team"]].rename(columns={"home_team": "team", "away_team": "opp"}),
                        games[["game_id", "week", "away_team", "home_team"]].rename(columns={"away_team": "team", "home_team": "opp"})])
     rows = active.merge(sides, on="team")
@@ -473,7 +479,8 @@ def history_features(scoring: str, season: int, last_season: int | None = None) 
     log, snaps, injuries = load_history(season, last_season)
     role = roles.role_features(log, snaps, injuries)
     feat = build_features(log, data.SCORING[scoring], _schedule_extra(sorted(log["season"].unique()), season), role)
-    return espn_proj.model_inputs(_add_game_snap(feat, snaps), scoring, season)
+    feat = espn_proj.model_inputs(_add_game_snap(feat, snaps), scoring, season)
+    return sleeper_proj.model_inputs(feat, scoring, season)
 
 
 def _slug(scoring: str) -> str:
@@ -500,7 +507,7 @@ def train_final(scoring: str = "PPR", season: int | None = None) -> dict:
     meta = {"scoring": scoring, "season": season, "rows": int(len(usable)),
             "through_week": int(usable.loc[usable["season"] == season, "week"].max()) if (usable["season"] == season).any() else 0,
             "trained": date.today().isoformat(), "sequence_model": gru is not None,
-            "espn_rows": int(usable["espn_proj"].notna().sum())}
+            "espn_rows": int(usable["espn_proj"].notna().sum()), "sleeper_rows": int(usable["sl_proj"].notna().sum())}
     (MODEL_DIR / f"meta_{_slug(scoring)}.json").write_text(json.dumps(meta, indent=2))
     return meta
 
@@ -541,9 +548,10 @@ def predict_upcoming(models: dict, scoring: str = "PPR", season: int | None = No
     feat = build_features(both, data.SCORING[scoring], _schedule_extra(sorted(both["season"].unique()), season), role)
     # ESPN's projection for the upcoming week is fetched now, so it's their latest pre-kickoff number
     feat = espn_proj.model_inputs(_add_game_snap(feat, snaps), scoring, season, live_week=(season, week))
+    feat = sleeper_proj.model_inputs(feat, scoring, season, live_week=(season, week))  # likewise, live
     nxt = feat[feat["y"].isna() & feat["game_id"].isin(future["game_id"]) & feat["base"].notna()]
     out = nxt[["player_id", "player", "position", "team", "opp", "week", "game_id", "venue", "base", "implied_total",
-               "opp_pos_allow", "exp_share", "depth", "vac_share", "ret_share", "espn_proj"]].join(
+               "opp_pos_allow", "exp_share", "depth", "vac_share", "ret_share", "espn_proj", "sl_proj"]].join(
         predict(models, nxt, full=feat))
     out["position"] = out["position"].astype(str)
     out = out.set_index("player_id")
@@ -553,6 +561,7 @@ def predict_upcoming(models: dict, scoring: str = "PPR", season: int | None = No
     out.loc[gone, ["proj", "floor", "ceiling"]] = 0.0
     out["matchup"] = out["proj"] - out["base"]
     out.attrs["espn_live"] = feat.attrs.get("espn_live")  # True / False (fetch failed) for the upcoming week
+    out.attrs["sleeper_live"] = feat.attrs.get("sleeper_live")
     return out
 
 
@@ -578,7 +587,7 @@ def main(argv: list[str]) -> None:
         MODEL_DIR.mkdir(parents=True, exist_ok=True)
         metrics.to_parquet(MODEL_DIR / f"backtest_{scoring.replace(' ', '_')}.parquet")
         keep = ["player_id", "player", "position", "team", "opp", "season", "week", "y", "base", "vegas", "proj",
-                "floor", "ceiling", "espn_proj", "trees", "gru"]
+                "floor", "ceiling", "espn_proj", "sl_proj", "trees", "gru"]
         keep = [c for c in keep if c in preds]
         preds[keep].assign(position=preds["position"].astype(str)).to_parquet(
             MODEL_DIR / f"backtest_preds_{scoring.replace(' ', '_')}.parquet")

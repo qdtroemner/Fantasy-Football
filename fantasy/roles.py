@@ -91,10 +91,13 @@ def load_injuries(seasons: list[int], current_season: int) -> pd.DataFrame:
 
 
 def roster_status(season: int, current_season: int) -> pd.DataFrame:
-    """Latest weekly roster status (ACT, RES = injured reserve, ...) and team for each player this season."""
+    """Each player's latest weekly roster entry this season: status (ACT, RES = injured reserve, CUT, ...) and team.
+
+    Per player, not just the newest week: a released player has no row after his CUT week (and teams on a bye are
+    missing from that week), so reading only the newest week would miss that he's gone."""
     r = data._cached("rosters_weekly", season, lambda: nfl.load_rosters_weekly([season]), season >= current_season)
-    r = r[r["week"] == r["week"].max()]
-    return r.rename(columns={"gsis_id": "player_id"})[["player_id", "team", "status"]].dropna(subset=["player_id"])
+    r = r.dropna(subset=["gsis_id"]).sort_values("week").drop_duplicates("gsis_id", keep="last")
+    return r.rename(columns={"gsis_id": "player_id"})[["player_id", "team", "status", "week"]]
 
 
 # ---------------------------------------------------------------- zero games

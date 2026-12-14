@@ -1,9 +1,10 @@
 {
   "scoring": "Standard",
   "season": 2026,
-  "rows": 106484,
+  "rows": 106541,
   "through_week": 14,
   "trained": "2026-12-14",
   "sequence_model": true,
-  "espn_rows": 65430
+  "espn_rows": 65481,
+  "sleeper_rows": 56906
 }

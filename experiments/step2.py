@@ -29,7 +29,8 @@ ESPN = ["espn_proj", "espn_diff"]
 # 4 pass TD, 25 rush TD, 43 rec TD
 ESPN_STATS = {"espn_att": ["0"], "espn_car": ["23"], "espn_tgt": ["58"], "espn_rec": ["53", "41"],
               "espn_td": ["4", "25", "43"]}
-BASE = [c for c in model.FEATURE_COLS if c not in ESPN]  # model inputs before ESPN was added to the model
+# model inputs before ESPN (and later Sleeper) were added to the model, so the experiments keep their meaning
+BASE = [c for c in model.FEATURE_COLS if c not in ESPN + ["sl_proj", "sl_diff"]]
 VARIANTS = {
     "A": dict(desc="current model, train 2012+", first=2012, features=BASE, offset="base"),
     "B": dict(desc="current model, train 2018+", first=2018, features=BASE, offset="base"),

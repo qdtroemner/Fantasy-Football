@@ -25,7 +25,7 @@ from . import data, model
 SNAP_DIR = model.MODEL_DIR / "snapshots"
 BEFORE, RECON = "Before kickoff", "Reconstructed"
 KEEP = ["player", "position", "team", "opp", "week", "game_id", "venue", "base", "proj", "floor", "ceiling", "status",
-        "espn_proj"]
+        "espn_proj", "sl_proj"]
 EASTERN = ZoneInfo("America/New_York")
 
 
