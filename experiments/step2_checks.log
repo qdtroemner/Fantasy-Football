@@ -1,0 +1,30 @@
+== 1. Rows where ESPN projected > 0 ==
+rows 33,648 of 37,444; start/sit: {'Baseline + Vegas': np.float64(58.02), 'ESPN': np.float64(61.81), 'A': np.float64(61.04), 'C': np.float64(61.43), 'E': np.float64(62.39)}
+  A - ESPN -0.77 (SE 0.24)
+  C - ESPN -0.37 (SE 0.21)
+  E - ESPN +0.58 (SE 0.18)
+
+== 2. Every close pair (no cap) ==
+pairs 546,177: {'Baseline + Vegas': np.float64(59.75), 'ESPN': np.float64(64.85), 'A': np.float64(63.81), 'C': np.float64(64.77), 'E': np.float64(65.56)}
+  A - ESPN -1.03 (SE 0.20)
+  C - ESPN -0.08 (SE 0.12)
+  E - ESPN +0.71 (SE 0.11)
+
+== 3. Seeds and 4. placebo (refits) ==
+2019 done
+2020 done
+2021 done
+2022 done
+2023 done
+           Start/sit %  - ESPN     SE    MAE
+ESPN            63.079   0.000  0.000  4.016
+A               62.514  -0.565  0.241  4.100
+C               62.858  -0.221  0.209  4.055
+E               63.892   0.813  0.179  4.000
+A seed 1        62.483  -0.596  0.245  4.095
+A seed 2        62.559  -0.521  0.240  4.095
+C seed 1        62.996  -0.084  0.208  4.052
+C seed 2        62.876  -0.204  0.208  4.053
+E seed 1        63.903   0.824  0.182  4.000
+E seed 2        63.913   0.834  0.179  4.007
+E placebo       62.608  -0.471  0.234  4.091

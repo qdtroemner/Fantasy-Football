@@ -40,7 +40,7 @@ def pairs(test: pd.DataFrame, close: float = CLOSE, cap: int = CAP, seed: int = 
             yield key, idx[i], idx[j]
 
 
-def grade(test: pd.DataFrame, cols: dict[str, str], h2h: list[tuple[str, str]] = ()) -> dict:
+def grade(test: pd.DataFrame, cols: dict[str, str], h2h: list[tuple[str, str]] = (), cap: int = CAP) -> dict:
     """Metrics per predictor (name -> column). Returns {name: {...}, 'h2h': {...}}."""
     test = test.reset_index(drop=True)
     y = test["y"].to_numpy()
@@ -48,7 +48,7 @@ def grade(test: pd.DataFrame, cols: dict[str, str], h2h: list[tuple[str, str]] =
     hits = {n: [] for n in cols}
     sizes = []
     dis = {f"{a} vs {b}": [0, 0] for a, b in h2h}
-    for _, i, j in pairs(test):
+    for _, i, j in pairs(test, cap=cap):
         sizes.append(len(i))
         truth = np.sign(y[i] - y[j])
         signs = {n: np.sign(test[c].to_numpy()[i] - test[c].to_numpy()[j]) for n, c in cols.items()}
