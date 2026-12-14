@@ -1,0 +1,41 @@
+ff_opportunity: 116,667 rows x 159 cols (4s)
+ngs_passing: 6,387 rows x 29 cols (0s)
+ngs_receiving: 15,799 rows x 23 cols (0s)
+ngs_rushing: 6,524 rows x 22 cols (0s)
+pfr_pass: 5,879 rows x 24 cols (1s)
+pfr_rush: 20,017 rows x 16 cols (1s)
+pfr_rec: 38,821 rows x 17 cols (1s)
+pfr_def: 67,802 rows x 29 cols (1s)
+ftn_charting: FAILED (SchemaError: failed to determine supertype of datetime[μs, UTC] and datetime[μs, Etc/UTC])
+participation: FAILED (ValueError: Season must be between 2016 and 2025)
+depth_charts: 2,327,001 rows x 26 cols (5s)
+players: 26,513 rows x 39 cols (1s)
+draft_picks: 12,927 rows x 36 cols (0s)
+combine: 8,968 rows x 18 cols (0s)
+ff_rankings_week: 955 rows x 30 cols (0s)
+ff_rankings_all: 1,907,640 rows x 24 cols (2s)
+stats_1999_2011: 224,002 rows x 150 cols (2s)
+team_stats_1999_2011: 6,889 rows x 138 cols (2s)
+schedules_1999_2011: 3,447 rows x 46 cols (0s)
+injuries_2009_2011: 14,283 rows x 16 cols (1s)
+              source    rows  cols  first   last weekly
+      ff_opportunity  116667   159 2006.0 2026.0   True
+         ngs_passing    6387    29 2016.0 2026.0   True
+       ngs_receiving   15799    23 2016.0 2026.0   True
+         ngs_rushing    6524    22 2016.0 2026.0   True
+            pfr_pass    5879    24 2018.0 2026.0   True
+            pfr_rush   20017    16 2018.0 2026.0   True
+             pfr_rec   38821    17 2018.0 2026.0   True
+             pfr_def   67802    29 2018.0 2026.0   True
+        ftn_charting       0     0    NaN    NaN    NaN
+       participation       0     0    NaN    NaN    NaN
+        depth_charts 2327001    26 2001.0 2024.0   True
+             players   26513    39 1974.0 2026.0    NaN
+         draft_picks   12927    36 1980.0 2026.0    NaN
+             combine    8968    18 2000.0 2026.0    NaN
+    ff_rankings_week     955    30    NaN    NaN    NaN
+     ff_rankings_all 1907640    24    NaN    NaN    NaN
+     stats_1999_2011  224002   150 1999.0 2011.0   True
+team_stats_1999_2011    6889   138 1999.0 2011.0   True
+ schedules_1999_2011    3447    46 1999.0 2011.0   True
+  injuries_2009_2011   14283    16 2009.0 2011.0   True

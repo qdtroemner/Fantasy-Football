@@ -261,3 +261,43 @@ The model is ahead by +0.64 (standard error 0.14). It's ahead in every season an
 The edge was +1.02 on the tuning seasons and +0.64 here. Expect that kind of shrinkage whenever you pick the best of many tries: part of any winner's margin is luck.
 
 **Still to prove:** live weeks. The model uses ESPN's projection fetched just before it projects, so the saved pre-kickoff snapshots (section 9) are the real test from week 14 of 2026 on.
+
+### More data: every other nflverse source, and older seasons
+
+To check whether the model is missing useful history, every nflverse dataset it didn't use was downloaded (`experiments/extra_data.py`, saved under `data/extra/`). Each was turned into pre-game inputs and correlated with points and with what E3 still misses (`experiments/correlations.py`, 2012–2023 only).
+
+| Source | Seasons | Strongest link to points | Link to E3's misses |
+|---|---|---|---|
+| FantasyPros weekly expert rank | 2020+ (Fridays, ~15 weeks a year) | −0.67 to −0.73 (RB/WR/TE) | ~0 |
+| Expected fantasy points (ffverse `ff_opportunity`) | 2006+ | 0.47–0.63 | +0.04 to +0.05 for points *over* expected (RB, WR) |
+| Box score extras (EPA, air yards, first downs, WOPR, ...) | 1999+ | 0.6 for target and carry volume | +0.04 for receiving/rushing EPA |
+| Routes-run stand-in (on field for dropbacks; participation) | 2016–2025 | 0.60 (TE) | ~0 |
+| Depth charts | 2001–2024 | −0.49 (QB) | ~0 (timing of each chart unknown) |
+| Next Gen Stats, PFR advanced | 2016+, 2018+ | small | none above noise |
+| Age, draft pick, combine | all | −0.2 to −0.37 for draft pick | none above noise |
+
+For points, correlations are rank (Spearman). For E3's misses, they're Pearson: misses are skewed, so a rank correlation picks up the skew instead of bias. E3's *average* miss is about 0 at every projection level.
+
+Two things were then tested in the model, both against E3's bagged trees with E's inputs, walk-forward on 2019–2023, all close pairs:
+
+- **Expected points and points over expected** (last 3 and last 8 games), with and without EPA: **+0.02 (SE 0.04)** and +0.01 (SE 0.04). No gain. Volume and ESPN's projection already carry the opportunity side, and points over expected is mostly noise that the model rightly ignores.
+- **Training from 2006 or 1999 instead of 2012:** +0.05 (SE 0.05) and +0.04 (SE 0.05). Not a real gain. The step-2 loss from cutting training to 2018+ (−1.05) came from losing six seasons of the *same* kind of data. The added 1999–2011 seasons have no snap counts or ESPN projection, and no injury reports before 2009 (those rows read "not on the report" rather than "unknown"). By position, K (+1.0) and QB (+0.4) leaned positive, but neither clears its noise, and picking positions after seeing the results would be fitting the luck.
+
+**Conclusion:** the model already uses the history that matters. Seasons before 2012 and the extra sources add rows and columns but no information E3 doesn't already have. The GRU got the same test, since sequence models often gain more from extra data than trees do (`experiments/more_seasons_gru.py`, skill positions). Snap share, missing before 2013, was filled with the position's 2013–2018 average so older games don't read as 0% snaps. Training from 1999 instead of 2012 gave **+0.07 (SE 0.05)** for the GRU alone and **+0.02 (SE 0.04)** for E3's 50/50 blend with the trees; from 2006, −0.02 and +0.00. Nothing there either.
+
+### Teammates, the QB, game script, and per-position models
+
+Four more ideas, each added on its own to E3's trees and graded on 2019–2023, all close pairs (`experiments/step4_context.py`, features in `experiments/context_features.py`):
+
+| Change | vs E trees | SE |
+|---|---|---|
+| **QB fingerprint**: this game's starter's depth of throw, deep-ball rate, CPOE, EPA, yards/attempt, TD/INT/sack/scramble rates, where his targets go (WR/TE/RB), designed runs, experience; a QB-change flag; the receiver's fit (his depth of target vs the QB's, the QB's share to his position) and his share and points with this QB before | −0.01 | 0.05 |
+| **Game script**: each player's share of the team's targets and carries when leading by 8+, trailing by 8+, or close; lead-minus-trail tilt × this game's spread; garbage-time and second-half shares | −0.03 | 0.03 |
+| **Team context**: team dropbacks, runs, passing and rushing yards, TDs, red-zone trips and plays per game; how concentrated targets and carries are; biggest teammate's target share | −0.05 | 0.03 |
+| **Separate QB / RB / WR / TE models** instead of one shared skill model | **−0.29** | 0.07 |
+
+None of the three feature sets helps, not even for receivers in weeks their team's starting QB changed, where the QB fingerprint should matter most: 66.82% with it vs 66.83% without. The QB's quality is already in the Vegas total and ESPN's projection, both set after the QB news, and the receiver's own recent target share already reflects his role.
+
+Separate per-position models are clearly worse. Each one sees a quarter of the data, and the shared model can already split on position (or on target share, attempts and carries, which identify the role) wherever the positions really differ. That's why its rules for a WR and an RB can differ without being separate models.
+
+The "starting QB" is who actually started. He was ESPN's highest-projected QB on his team in 98.9% of 2018–2023 team-games and 95.3% of QB-change weeks (several of the misses are weeks where ESPN's saved projections are 0), so that leaks very little.

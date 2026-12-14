@@ -148,8 +148,11 @@ def predict(net, Tq, TS, mask):
     return torch.cat(out).cpu().numpy()
 
 
-def walk_forward(f, seq_all, stat_all, use_seq=True, seeds=5, verbose=True, test=H.TEST, **cfg):
+def walk_forward(f, seq_all, stat_all, use_seq=True, seeds=5, verbose=True, test=H.TEST, first=None, **cfg):
+    """`first`: earliest season trained on (default: every season in f). Earlier games still feed the sequences."""
     ok = f["y"].notna() & f["base"].notna()
+    if first is not None:
+        ok &= f["season"] >= first
     resid = (f["y"] - f["base"]).fillna(0).to_numpy()
     sd = float(resid[ok & (f["season"] < min(test))].std())
     pred = pd.Series(np.nan, index=f.index)

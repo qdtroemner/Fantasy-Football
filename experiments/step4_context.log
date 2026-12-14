@@ -1,0 +1,33 @@
+E trees: done
++ QB fingerprint: done
++ game script: done
++ team context: done
+per-position: done
+
+== All close pairs, 2019-2023 (diff vs E trees) ==
+                     Start/sit %    MAE  Rank corr  ss 2019  ss 2020  ss 2021  ss 2022  ss 2023  select 19-21  confirm 22-23   diff     SE
+predictor                                                                                                                                 
+E trees                   65.676  3.997      0.534   65.566   65.557   65.828   65.805   65.599        65.657         65.700    NaN    NaN
++ QB fingerprint          65.667  3.995      0.533   65.513   65.570   65.873   65.767   65.589        65.661         65.676 -0.008  0.047
++ game script             65.648  3.997      0.534   65.516   65.456   65.796   65.830   65.606        65.596         65.716 -0.028  0.030
++ team context            65.623  3.998      0.532   65.488   65.468   65.842   65.791   65.501        65.608         65.644 -0.052  0.034
+per-position models       65.386  4.031      0.532   64.708   65.232   65.564   65.687   65.606        65.189         65.646 -0.290  0.066
+ESPN                      64.846  4.016      0.517   65.219   64.890   64.829   64.788   64.578        64.970         64.681 -0.830  0.105
+
+== By position ==
+     E trees  + QB fingerprint  + game script  + team context  per-position models   ESPN
+DST    61.74             61.67          61.74           61.79                61.74  60.41
+K      54.51             54.04          54.36           53.47                54.51  53.09
+QB     62.52             62.42          62.86           62.59                62.36  61.43
+RB     68.80             68.98          68.83           68.88                68.50  68.46
+TE     68.17             68.15          68.17           68.19                67.45  67.12
+WR     64.96             64.93          64.88           64.90                64.80  64.14
+
+== Receivers whose team's starting QB changed (pairs with at least one of them) ==
+                     Start/sit %     pairs    MAE  mean miss    rows
+E trees                   66.826  117371.0  3.649     -0.034  3810.0
++ QB fingerprint          66.817  117371.0  3.635      0.109  3810.0
++ game script             66.760  117371.0  3.657     -0.042  3810.0
++ team context            66.839  117371.0  3.654     -0.043  3810.0
+per-position models       66.307  117371.0  3.701     -0.136  3810.0
+ESPN                      66.037  117371.0  3.708     -0.030  3810.0
