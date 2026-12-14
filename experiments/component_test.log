@@ -1,0 +1,31 @@
+  components for 2013: done
+  components for 2014: done
+  components for 2015: done
+  components for 2016: done
+  components for 2017: done
+  components for 2018: done
+  components for 2019: done
+  components for 2020: done
+  components for 2021: done
+  components for 2022: done
+  components for 2023: done
+correlation with actual, skill rows 2019-2023:
+{'comp_pts': 0.701, 'ESPN': 0.697, 'team pts: predicted': 0.314, 'team pts: Vegas implied': 0.395}
+
+== All close pairs, 2019-2023 (diff vs E trees) ==
+                Start/sit %    MAE  Rank corr  ss 2019  ss 2020  ss 2021  ss 2022  ss 2023  select 19-21  confirm 22-23   diff     SE
+predictor                                                                                                                            
+E trees              65.676  3.997      0.534   65.566   65.557   65.828   65.805   65.599        65.657         65.700    NaN    NaN
+comp_pts alone       65.095  4.055      0.533   64.657   64.879   65.102   65.313   65.417        64.890         65.366 -0.581  0.083
++ team points        65.702  3.995      0.535   65.535   65.563   65.818   65.868   65.687        65.646         65.776  0.026  0.022
++ components         65.691  3.997      0.535   65.524   65.524   65.881   65.845   65.642        65.652         65.742  0.015  0.027
+ESPN                 64.846  4.016      0.517   65.219   64.890   64.829   64.788   64.578        64.970         64.681 -0.830  0.105
+
+== By position ==
+     E trees  comp_pts alone  + team points  + components   ESPN
+DST    61.74           61.74          61.74         61.74  60.41
+K      54.51           54.51          54.51         54.51  53.09
+QB     62.52           62.72          62.59         62.37  61.43
+RB     68.80           67.71          68.89         68.88  68.46
+TE     68.17           67.62          68.27         68.17  67.12
+WR     64.96           64.42          64.93         64.97  64.14

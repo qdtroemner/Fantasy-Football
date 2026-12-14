@@ -1,0 +1,255 @@
+Box score (rolling, nflverse): 54 candidates
+Expected points (ff_opportunity): 23 candidates
+Next Gen Stats: 17 candidates
+PFR advanced: 10 candidates
+Participation (routes proxy): 2 candidates
+Player bio / draft / combine: 12 candidates
+depth charts: 82% of rows matched; timestamp before game day on nan% of matched rows with a timestamp (0% have one)
+Depth charts: 1 candidates
+FantasyPros weekly ECR: 3 candidates
+
+===== QB: strongest with points (y) =====
+                          source                        feature  coverage      y  y-base  y-ESPN   y-E3  n y-E3
+                        In model                      espn_proj     0.515  0.589   0.123  -0.141 -0.043    3159
+                        In model                          depth     0.992 -0.522  -0.105   0.068  0.037    3128
+                 Tried, not kept                        espn_td     0.479  0.514   0.068  -0.071 -0.019    2905
+                        In model                           base     1.000  0.508  -0.186  -0.027 -0.025    3159
+                        In model                         p_avg8     1.000  0.502  -0.160  -0.019 -0.011    3159
+          FantasyPros weekly ECR                         fp_ecr     0.244 -0.498   0.027   0.011 -0.015    1784
+                    Depth charts                        dc_rank     0.985 -0.493  -0.013   0.042  0.015    3080
+Expected points (ff_opportunity) xfp_total_fantasy_points_exp_8     1.000  0.491  -0.119  -0.022 -0.025    3159
+                        In model                         p_avg3     1.000  0.477  -0.178  -0.032 -0.010    3159
+Expected points (ff_opportunity) xfp_total_fantasy_points_exp_3     1.000  0.472  -0.125  -0.037 -0.038    3159
+                        In model                   p_season_avg     0.905  0.472  -0.137  -0.037 -0.018    2826
+                        In model                      exp_share     0.991  0.470   0.120  -0.046 -0.028    3124
+Expected points (ff_opportunity)      xfp_total_touchdown_exp_8     1.000  0.468  -0.116  -0.022 -0.029    3159
+   Box score (rolling, nflverse)                       st_tds_8     1.000  0.463  -0.168  -0.024 -0.016    3159
+Expected points (ff_opportunity)  xfp_pass_fantasy_points_exp_8     1.000  0.454  -0.118  -0.032 -0.041    3159
+Expected points (ff_opportunity)     xfp_total_first_down_exp_8     1.000  0.447  -0.116  -0.032 -0.035    3159
+Expected points (ff_opportunity)   xfp_total_yards_gained_exp_8     1.000  0.445  -0.114  -0.030 -0.035    3159
+Expected points (ff_opportunity)  xfp_pass_fantasy_points_exp_3     1.000  0.443  -0.121  -0.043 -0.050    3159
+   Box score (rolling, nflverse)             st_passing_yards_8     1.000  0.440  -0.132  -0.029 -0.033    3159
+   Box score (rolling, nflverse)       st_passing_first_downs_8     1.000  0.439  -0.126  -0.025 -0.027    3159
+
+----- QB: strongest with what E3 misses (y-E3, 2019-2023) -----
+                          source                         feature  coverage      y  y-base  y-ESPN   y-E3  n y-E3   z E3
+   Box score (rolling, nflverse)                   st_attempts_3     1.000  0.376  -0.098  -0.049 -0.057    3159 -3.182
+                 Tried, not kept                   own_rush_rate     0.962 -0.011   0.021   0.058  0.054    3141  3.031
+   Box score (rolling, nflverse)          st_passing_air_yards_3     1.000  0.364  -0.106  -0.043 -0.054    3159 -3.027
+Expected points (ff_opportunity) xfp_total_fantasy_points_diff_3     1.000  0.087  -0.135   0.007  0.053    3159  2.981
+Expected points (ff_opportunity)    xfp_total_yards_gained_exp_3     1.000  0.427  -0.107  -0.045 -0.052    3159 -2.935
+Expected points (ff_opportunity)      xfp_total_first_down_exp_3     1.000  0.431  -0.109  -0.047 -0.051    3159 -2.864
+                        In model                            rest     0.962 -0.010  -0.017  -0.048 -0.050    3141 -2.812
+Expected points (ff_opportunity)   xfp_pass_fantasy_points_exp_3     1.000  0.443  -0.121  -0.043 -0.050    3159 -2.803
+Expected points (ff_opportunity)      xfp_total_touchdown_diff_3     1.000  0.037  -0.098   0.014  0.050    3159  2.800
+                        In model                   p_snap_season     0.833  0.366  -0.041  -0.052 -0.050    2826 -2.650
+   Box score (rolling, nflverse)              st_passing_yards_3     1.000  0.426  -0.135  -0.045 -0.045    3159 -2.502
+   Box score (rolling, nflverse)                   st_attempts_8     1.000  0.385  -0.110  -0.037 -0.044    3159 -2.492
+   Box score (rolling, nflverse)  st_passing_yards_after_catch_3     1.000  0.398  -0.117  -0.043 -0.044    3159 -2.471
+                        In model                       espn_proj     0.515  0.589   0.123  -0.141 -0.043    3159 -2.419
+                        In model                         p_snap3     0.920  0.379  -0.076  -0.037 -0.042    3159 -2.343
+
+===== RB: strongest with points (y) =====
+                          source                        feature  coverage      y  y-base  y-ESPN   y-E3  n y-E3
+                        In model                      espn_proj     0.521  0.763   0.053  -0.081 -0.013    8413
+          FantasyPros weekly ECR                         fp_ecr     0.264 -0.727  -0.013   0.066  0.002    5032
+                        In model                      exp_share     0.997  0.701   0.037  -0.030 -0.010    8388
+                        In model                           base     1.000  0.689  -0.132  -0.040 -0.004    8413
+                        In model                   p_season_avg     0.932  0.684  -0.100  -0.054 -0.014    7794
+                 Tried, not kept                        espn_td     0.439  0.684   0.037  -0.043 -0.011    7009
+                        In model                  p_snap_season     0.861  0.673  -0.033  -0.051 -0.020    7742
+                        In model                        p_snap3     0.923  0.672  -0.036  -0.039 -0.014    8361
+                        In model                         p_avg8     1.000  0.671  -0.122  -0.040  0.001    8413
+                        In model                         p_avg3     1.000  0.669  -0.126  -0.042 -0.005    8413
+                 Tried, not kept                       espn_car     0.425  0.653   0.065  -0.035  0.004    6767
+                        In model                   p_car_share3     1.000  0.652  -0.038  -0.036 -0.005    8413
+                        In model                          depth     0.997 -0.645  -0.035   0.038  0.003    8388
+Expected points (ff_opportunity)   xfp_total_yards_gained_exp_3     0.979  0.640  -0.069  -0.046 -0.013    8255
+Expected points (ff_opportunity) xfp_total_fantasy_points_exp_3     0.979  0.633  -0.090  -0.051 -0.022    8255
+Expected points (ff_opportunity)   xfp_total_yards_gained_exp_8     0.979  0.630  -0.083  -0.043 -0.005    8255
+Expected points (ff_opportunity) xfp_total_fantasy_points_exp_8     0.979  0.626  -0.101  -0.051 -0.016    8255
+   Box score (rolling, nflverse)                   st_carries_3     1.000  0.623  -0.060  -0.043 -0.007    8413
+Expected points (ff_opportunity)     xfp_total_first_down_exp_3     0.979  0.622  -0.078  -0.045 -0.015    8255
+Expected points (ff_opportunity)     xfp_total_first_down_exp_8     0.979  0.621  -0.088  -0.045 -0.008    8255
+
+----- RB: strongest with what E3 misses (y-E3, 2019-2023) -----
+                          source                         feature  coverage      y  y-base  y-ESPN   y-E3  n y-E3   z E3
+Expected points (ff_opportunity) xfp_total_fantasy_points_diff_8     0.979  0.109  -0.095   0.029  0.051    8255  4.619
+Expected points (ff_opportunity) xfp_total_fantasy_points_diff_3     0.979  0.056  -0.124   0.025  0.045    8255  4.103
+   Box score (rolling, nflverse)                st_rushing_epa_3     0.907  0.023  -0.065   0.046  0.045    7634  3.893
+Expected points (ff_opportunity)    xfp_rush_yards_gained_diff_3     0.979  0.076  -0.060   0.031  0.043    8255  3.865
+Expected points (ff_opportunity)      xfp_total_touchdown_diff_8     0.979  0.070  -0.090   0.024  0.041    8255  3.767
+Expected points (ff_opportunity)    xfp_rush_yards_gained_diff_8     0.979  0.140  -0.049   0.022  0.036    8255  3.247
+   Box score (rolling, nflverse)                       st_wopr_3     1.000  0.529  -0.081  -0.056 -0.035    8413 -3.168
+   Box score (rolling, nflverse)               st_target_share_3     1.000  0.544  -0.080  -0.055 -0.032    8413 -2.934
+   Box score (rolling, nflverse)                    st_targets_3     1.000  0.540  -0.075  -0.050 -0.031    8413 -2.875
+   Box score (rolling, nflverse)                st_rushing_epa_8     0.944  0.036  -0.050   0.028  0.032    7923  2.812
+Expected points (ff_opportunity)    xfp_rec_fantasy_points_exp_3     0.979  0.465  -0.076  -0.044 -0.031    8255 -2.809
+                        In model             opp_def_pts_allowed     1.000  0.035   0.057   0.003 -0.029    8413 -2.698
+                        In model                    p_tgt_share3     1.000  0.577  -0.076  -0.056 -0.029    8413 -2.686
+Expected points (ff_opportunity)       xfp_total_touchdown_exp_8     0.979  0.516  -0.109  -0.056 -0.029    8255 -2.610
+                        In model                       p_missed3     0.951 -0.167  -0.035   0.023  0.027    7974  2.417
+
+===== WR: strongest with points (y) =====
+                       source                    feature  coverage      y  y-base  y-ESPN   y-E3  n y-E3
+                     In model                  espn_proj     0.526  0.695  -0.003  -0.051 -0.010   13036
+       FantasyPros weekly ECR                     fp_ecr     0.268 -0.684   0.026   0.023  0.001    7858
+                     In model                       base     1.000  0.663  -0.138  -0.002  0.005   13036
+                     In model                  exp_share     0.997  0.651  -0.030  -0.006 -0.015   12992
+                     In model                     p_avg8     1.000  0.651  -0.118  -0.002  0.004   13036
+                     In model               p_season_avg     0.935  0.650  -0.119  -0.020 -0.012   12096
+              Tried, not kept                   espn_rec     0.460  0.644  -0.014  -0.021  0.004   11297
+                     In model               p_tgt_share3     1.000  0.643  -0.082  -0.013 -0.009   13036
+              Tried, not kept                   espn_tgt     0.460  0.642  -0.009  -0.025  0.000   11297
+Box score (rolling, nflverse)            st_receptions_8     1.000  0.639  -0.094  -0.002  0.001   13036
+Box score (rolling, nflverse)               st_targets_8     1.000  0.637  -0.082  -0.007 -0.003   13036
+                     In model              p_snap_season     0.865  0.636  -0.026  -0.006 -0.012   12082
+Box score (rolling, nflverse)          st_target_share_8     1.000  0.635  -0.074  -0.002 -0.001   13036
+Box score (rolling, nflverse)       st_receiving_yards_8     1.000  0.634  -0.107  -0.001  0.005   13036
+Box score (rolling, nflverse)          st_target_share_3     1.000  0.633  -0.082  -0.013 -0.008   13036
+Box score (rolling, nflverse) st_receiving_first_downs_8     1.000  0.631  -0.100   0.000  0.007   13036
+                     In model                     p_avg3     1.000  0.631  -0.154  -0.012  0.005   13036
+Box score (rolling, nflverse)               st_targets_3     1.000  0.630  -0.094  -0.020 -0.013   13036
+                     In model                    p_snap3     0.924  0.628  -0.033   0.002 -0.007   13008
+Box score (rolling, nflverse)                  st_wopr_8     1.000  0.627  -0.074  -0.004 -0.004   13036
+
+----- WR: strongest with what E3 misses (y-E3, 2019-2023) -----
+                          source                         feature  coverage      y  y-base  y-ESPN   y-E3  n y-E3   z E3
+Expected points (ff_opportunity)     xfp_rec_yards_gained_diff_3     0.980  0.115  -0.124   0.021  0.044   12763  4.975
+   Box score (rolling, nflverse)              st_receiving_epa_3     0.937  0.284  -0.127   0.021  0.044   12262  4.919
+Expected points (ff_opportunity) xfp_total_fantasy_points_diff_3     0.980  0.104  -0.153   0.015  0.042   12763  4.754
+Expected points (ff_opportunity)     xfp_rec_yards_gained_diff_8     0.980  0.176  -0.090   0.016  0.027   12763  3.003
+                        In model                      inj_status     1.000  0.035  -0.052  -0.054 -0.025   13036 -2.830
+   Box score (rolling, nflverse)              st_receiving_epa_8     0.963  0.367  -0.109   0.017  0.025   12603  2.753
+Expected points (ff_opportunity)      xfp_total_touchdown_diff_3     0.980  0.031  -0.129  -0.000  0.024   12763  2.682
+   Box score (rolling, nflverse)                       st_racr_3     0.936  0.142  -0.027   0.020  0.023   12250  2.599
+                        In model                       espn_diff     0.526  0.041   0.297  -0.089 -0.022   13036 -2.525
+                    PFR advanced           pfr_rec_receiving_rat     0.501  0.298  -0.093   0.021  0.022   12617  2.449
+                        In model                       vac_share     1.000 -0.005   0.076  -0.046 -0.021   13036 -2.395
+Expected points (ff_opportunity) xfp_total_fantasy_points_diff_8     0.980  0.159  -0.118   0.011  0.021   12763  2.348
+                        In model                        vac_snap     0.932 -0.008   0.068  -0.050 -0.020   13036 -2.263
+                        In model                            temp     0.912  0.045   0.019   0.048  0.021   11543  2.235
+                    PFR advanced  pfr_pass_passing_bad_throw_pct     0.075  0.195   0.030   0.059  0.049    2107  2.228
+
+===== TE: strongest with points (y) =====
+                       source            feature  coverage      y  y-base  y-ESPN   y-E3  n y-E3
+       FantasyPros weekly ECR             fp_ecr     0.275 -0.667  -0.012   0.010 -0.026    4667
+                     In model          espn_proj     0.530  0.655   0.011  -0.063  0.009    7570
+                     In model               base     1.000  0.628  -0.140  -0.025 -0.002    7570
+                     In model             p_avg8     1.000  0.620  -0.118  -0.018  0.001    7570
+                     In model       p_tgt_share3     1.000  0.619  -0.072  -0.027  0.003    7570
+                     In model       p_season_avg     0.934  0.618  -0.115  -0.035 -0.003    7036
+              Tried, not kept           espn_rec     0.457  0.617  -0.001  -0.047  0.006    6475
+              Tried, not kept           espn_tgt     0.457  0.616   0.003  -0.047  0.006    6475
+                     In model          exp_share     0.997  0.609   0.021  -0.012  0.003    7549
+Box score (rolling, nflverse)       st_targets_8     1.000  0.605  -0.077  -0.020  0.000    7570
+ Participation (routes proxy) part_route_share_3     0.691  0.604  -0.009   0.002  0.022    7556
+              Tried, not kept            espn_td     0.460  0.602  -0.001  -0.035  0.014    6500
+Box score (rolling, nflverse)  st_target_share_8     1.000  0.602  -0.068  -0.016  0.006    7570
+Box score (rolling, nflverse)          st_wopr_8     1.000  0.599  -0.068  -0.016  0.007    7570
+Box score (rolling, nflverse)    st_receptions_8     1.000  0.596  -0.093  -0.020 -0.004    7570
+Box score (rolling, nflverse)       st_targets_3     1.000  0.595  -0.087  -0.030  0.001    7570
+Box score (rolling, nflverse)  st_target_share_3     1.000  0.594  -0.074  -0.025  0.005    7570
+ Participation (routes proxy) part_route_share_8     0.691  0.594  -0.029   0.003  0.017    7556
+                     In model             p_avg3     1.000  0.593  -0.153  -0.026  0.002    7570
+Box score (rolling, nflverse)          st_wopr_3     1.000  0.590  -0.075  -0.024  0.006    7570
+
+----- TE: strongest with what E3 misses (y-E3, 2019-2023) -----
+                          source                        feature  coverage     y  y-base  y-ESPN  y-E3  n y-E3  z E3
+   Box score (rolling, nflverse)       st_passing_first_downs_8     1.000 0.048     NaN   0.044 0.069    7570 5.962
+   Box score (rolling, nflverse) st_passing_yards_after_catch_8     1.000 0.041     NaN   0.040 0.066    7570 5.704
+   Box score (rolling, nflverse)             st_passing_yards_8     1.000 0.048     NaN   0.040 0.062    7570 5.373
+   Box score (rolling, nflverse)                  st_attempts_8     1.000 0.039   0.007   0.038 0.059    7570 5.152
+   Box score (rolling, nflverse)       st_rushing_first_downs_3     1.000 0.061   0.009   0.049 0.059    7570 5.111
+   Box score (rolling, nflverse)                st_rushing_10_8     1.000 0.075   0.019   0.043 0.057    7570 4.944
+   Box score (rolling, nflverse)         st_passing_air_yards_8     1.000 0.023   0.007   0.040 0.054    7570 4.714
+   Box score (rolling, nflverse)                  st_attempts_3     1.000 0.037     NaN   0.036 0.054    7570 4.705
+Expected points (ff_opportunity)  xfp_pass_fantasy_points_exp_3     0.984 0.034     NaN   0.036 0.054    7480 4.684
+                 Tried, not kept               pbp_rz_car_share     0.998 0.096   0.011   0.038 0.053    7561 4.592
+   Box score (rolling, nflverse)             st_rushing_yards_3     1.000 0.046   0.006   0.041 0.052    7570 4.543
+   Box score (rolling, nflverse)                st_rushing_10_3     1.000 0.056     NaN   0.045 0.052    7570 4.536
+                        In model                   p_car_share3     1.000 0.097   0.013   0.037 0.051    7570 4.428
+Expected points (ff_opportunity)  xfp_pass_fantasy_points_exp_8     0.984 0.042   0.008   0.030 0.051    7480 4.421
+   Box score (rolling, nflverse)             st_rushing_yards_8     1.000 0.068   0.006   0.035 0.049    7570 4.285
+
+===== K: strongest with points (y) =====
+                          source                    feature  coverage      y  y-base  y-ESPN   y-E3  n y-E3
+                        In model              implied_total     1.000  0.149   0.028   0.026  0.018    2612
+                        In model                team_spread     1.000  0.149   0.044   0.049  0.024    2612
+                        In model                       base     1.000  0.120  -0.304  -0.031 -0.005    2612
+                        In model                  espn_proj     0.506  0.116  -0.086  -0.095  0.004    2612
+                        In model               p_season_avg     0.939  0.112  -0.251  -0.028  0.004    2432
+                        In model                     p_avg8     1.000  0.110  -0.254  -0.034 -0.000    2612
+          FantasyPros weekly ECR                     fp_ecr     0.264 -0.108   0.079   0.004  0.007    1629
+                        In model                     p_avg3     1.000  0.102  -0.289  -0.022  0.006    2612
+                        In model          opp_implied_total     1.000 -0.094  -0.044  -0.054 -0.022    2612
+                        In model                own_off_pts     1.000  0.080  -0.090  -0.030 -0.008    2612
+Expected points (ff_opportunity)  xfp_total_touchdown_exp_3     0.240  0.079   0.020   0.060  0.052     803
+Expected points (ff_opportunity)  xfp_total_touchdown_exp_8     0.240  0.079   0.020   0.060  0.052     803
+                        In model                 p_prev_avg     0.794  0.077  -0.103  -0.019 -0.008    2260
+Expected points (ff_opportunity) xfp_total_touchdown_diff_3     0.240 -0.075  -0.001   0.012 -0.002     803
+Expected points (ff_opportunity) xfp_total_touchdown_diff_8     0.240 -0.075  -0.001   0.012 -0.002     803
+                        In model                       wind     0.911 -0.067  -0.049  -0.076 -0.041    2307
+Expected points (ff_opportunity) xfp_total_first_down_exp_3     0.240  0.067   0.011   0.044  0.021     803
+Expected points (ff_opportunity) xfp_total_first_down_exp_8     0.240  0.067   0.011   0.044  0.021     803
+                        In model                own_off_yds     1.000  0.064  -0.058  -0.021  0.005    2612
+                        In model                opp_off_pts     1.000 -0.062  -0.062  -0.084 -0.028    2612
+
+----- K: strongest with what E3 misses (y-E3, 2019-2023) -----
+                          source                         feature  coverage      y  y-base  y-ESPN   y-E3  n y-E3   z E3
+                        In model             opp_off_sacks_taken     1.000  0.056   0.049   0.074  0.043    2612  2.183
+                        In model                            wind     0.911 -0.067  -0.049  -0.076 -0.041    2307 -1.987
+                        In model                  p_season_games     1.000 -0.012  -0.017   0.006  0.034    2612  1.724
+                        In model             opp_off_ints_thrown     1.000  0.043   0.030   0.019 -0.031    2612 -1.591
+                        In model                          p_std8     0.968  0.022  -0.076  -0.011  0.030    2559  1.517
+Expected points (ff_opportunity)       xfp_total_touchdown_exp_8     0.240  0.079   0.020   0.060  0.052     803  1.484
+Expected points (ff_opportunity)       xfp_total_touchdown_exp_3     0.240  0.079   0.020   0.060  0.052     803  1.484
+                        In model                            week     1.000 -0.027  -0.017   0.001  0.029    2612  1.477
+                        In model                     opp_off_pts     1.000 -0.062  -0.062  -0.084 -0.028    2612 -1.455
+                 Tried, not kept                   pbp_opp_plays     1.000  0.001  -0.008   0.012  0.025    2612  1.300
+                        In model                   opp_pos_allow     1.000  0.058   0.033   0.060  0.024    2612  1.243
+                        In model                     team_spread     1.000  0.149   0.044   0.049  0.024    2612  1.214
+                        In model                  p_career_games     1.000  0.024   0.006   0.018  0.023    2612  1.190
+Expected points (ff_opportunity) xfp_total_fantasy_points_diff_3     0.240 -0.031  -0.002   0.036  0.041     803  1.156
+Expected points (ff_opportunity) xfp_total_fantasy_points_diff_8     0.240 -0.031  -0.002   0.036  0.041     803  1.156
+
+===== DST: strongest with points (y) =====
+         source             feature  coverage      y  y-base  y-ESPN   y-E3  n y-E3
+       In model   opp_implied_total     1.000 -0.348  -0.196  -0.180  0.002    2654
+       In model           espn_proj     0.510  0.283   0.138  -0.000 -0.025    2654
+       In model         team_spread     1.000  0.279   0.156   0.140 -0.000    2654
+       In model       opp_pos_allow     1.000  0.227   0.219   0.086 -0.026    2654
+       In model         opp_off_pts     1.000 -0.220  -0.222  -0.093  0.034    2654
+       In model          total_line     1.000 -0.199  -0.115  -0.112  0.003    2654
+       In model         opp_off_yds     1.000 -0.197  -0.188  -0.086  0.035    2654
+       In model opp_off_ints_thrown     1.000  0.155   0.146   0.043 -0.006    2654
+       In model opp_off_sacks_taken     1.000  0.149   0.148   0.043 -0.012    2654
+       In model                base     1.000  0.139  -0.264   0.084  0.015    2654
+       In model              p_avg8     1.000  0.131  -0.214   0.073  0.017    2654
+Tried, not kept       exp_rush_rate     0.957  0.128   0.019   0.052 -0.030    2638
+       In model          p_prev_avg     0.923  0.127  -0.069   0.082  0.001    2654
+       In model        p_season_avg     0.943  0.126  -0.217   0.063 -0.003    2494
+       In model       implied_total     1.000  0.113   0.061   0.048  0.001    2654
+Tried, not kept      opp_run_funnel     0.957  0.104   0.110   0.027 -0.040    2638
+       In model              p_avg3     1.000  0.098  -0.263   0.066  0.036    2654
+       In model                wind     0.909  0.096   0.080   0.098  0.039    2341
+Tried, not kept       own_rush_rate     0.957  0.085  -0.060   0.046 -0.007    2638
+       In model opp_def_pts_allowed     1.000  0.080   0.103   0.019  0.012    2654
+
+----- DST: strongest with what E3 misses (y-E3, 2019-2023) -----
+         source               feature  coverage      y  y-base  y-ESPN   y-E3  n y-E3   z E3
+       In model                  rest     0.957  0.016   0.011   0.033  0.048    2638  2.488
+Tried, not kept     pbp_press_matchup     1.000  0.045  -0.001   0.053  0.041    2654  2.104
+Tried, not kept        opp_run_funnel     0.957  0.104   0.110   0.027 -0.040    2638 -2.036
+Tried, not kept pbp_own_press_allowed     1.000 -0.061   0.001  -0.054 -0.039    2654 -2.030
+       In model                  wind     0.909  0.096   0.080   0.098  0.039    2341  1.894
+       In model                p_avg3     1.000  0.098  -0.263   0.066  0.036    2654  1.847
+       In model           opp_off_yds     1.000 -0.197  -0.188  -0.086  0.035    2654  1.812
+       In model           opp_off_pts     1.000 -0.220  -0.222  -0.093  0.034    2654  1.757
+       In model               p_trend     1.000  0.010  -0.157   0.022  0.034    2654  1.745
+Tried, not kept         pbp_opp_plays     1.000 -0.070  -0.068  -0.033  0.033    2654  1.703
+Tried, not kept         pbp_own_plays     1.000  0.029   0.004   0.025  0.032    2654  1.665
+       In model             espn_diff     0.510  0.023   0.330  -0.082 -0.030    2654 -1.571
+Tried, not kept         exp_rush_rate     0.957  0.128   0.019   0.052 -0.030    2638 -1.561
+       In model         opp_pos_allow     1.000  0.227   0.219   0.086 -0.026    2654 -1.324
+       In model             espn_proj     0.510  0.283   0.138  -0.000 -0.025    2654 -1.286

@@ -47,6 +47,7 @@ Listed in `FEATURES`, grouped:
 | Own team | points and yards per game | A good offense means more chances |
 | Game | Vegas implied totals, spread, over/under, home, dome, division, rest, temperature, wind, week | Context |
 | ESPN | ESPN's own projection for the game, and that minus the baseline | ESPN knows news we don't; see section 11 |
+| Sleeper | Sleeper's own projection for the game, and that minus the baseline | A second expert: averaging experts beats any one; see section 11 |
 
 **Vegas lines are a feature, not a cheat.** The implied team total is the betting market's estimate of how many points a team will score. Markets are very good at this because people lose money when they're wrong. That's why "Baseline + Vegas" is a tough benchmark, and why beating it at all matters.
 
@@ -261,3 +262,83 @@ The model is ahead by +0.64 (standard error 0.14). It's ahead in every season an
 The edge was +1.02 on the tuning seasons and +0.64 here. Expect that kind of shrinkage whenever you pick the best of many tries: part of any winner's margin is luck.
 
 **Still to prove:** live weeks. The model uses ESPN's projection fetched just before it projects, so the saved pre-kickoff snapshots (section 9) are the real test from week 14 of 2026 on.
+
+### More data: every other nflverse source, and older seasons
+
+To check whether the model is missing useful history, every nflverse dataset it didn't use was downloaded (`experiments/extra_data.py`, saved under `data/extra/`). Each was turned into pre-game inputs and correlated with points and with what E3 still misses (`experiments/correlations.py`, 2012–2023 only).
+
+| Source | Seasons | Strongest link to points | Link to E3's misses |
+|---|---|---|---|
+| FantasyPros weekly expert rank | 2020+ (Fridays, ~15 weeks a year) | −0.67 to −0.73 (RB/WR/TE) | ~0 |
+| Expected fantasy points (ffverse `ff_opportunity`) | 2006+ | 0.47–0.63 | +0.04 to +0.05 for points *over* expected (RB, WR) |
+| Box score extras (EPA, air yards, first downs, WOPR, ...) | 1999+ | 0.6 for target and carry volume | +0.04 for receiving/rushing EPA |
+| Routes-run stand-in (on field for dropbacks; participation) | 2016–2025 | 0.60 (TE) | ~0 |
+| Depth charts | 2001–2024 | −0.49 (QB) | ~0 (timing of each chart unknown) |
+| Next Gen Stats, PFR advanced | 2016+, 2018+ | small | none above noise |
+| Age, draft pick, combine | all | −0.2 to −0.37 for draft pick | none above noise |
+
+For points, correlations are rank (Spearman). For E3's misses, they're Pearson: misses are skewed, so a rank correlation picks up the skew instead of bias. E3's *average* miss is about 0 at every projection level.
+
+Two things were then tested in the model, both against E3's bagged trees with E's inputs, walk-forward on 2019–2023, all close pairs:
+
+- **Expected points and points over expected** (last 3 and last 8 games), with and without EPA: **+0.02 (SE 0.04)** and +0.01 (SE 0.04). No gain. Volume and ESPN's projection already carry the opportunity side, and points over expected is mostly noise that the model rightly ignores.
+- **Training from 2006 or 1999 instead of 2012:** +0.05 (SE 0.05) and +0.04 (SE 0.05). Not a real gain. The step-2 loss from cutting training to 2018+ (−1.05) came from losing six seasons of the *same* kind of data. The added 1999–2011 seasons have no snap counts or ESPN projection, and no injury reports before 2009 (those rows read "not on the report" rather than "unknown"). By position, K (+1.0) and QB (+0.4) leaned positive, but neither clears its noise, and picking positions after seeing the results would be fitting the luck.
+
+**Conclusion:** the model already uses the history that matters. Seasons before 2012 and the extra sources add rows and columns but no information E3 doesn't already have. The GRU got the same test, since sequence models often gain more from extra data than trees do (`experiments/more_seasons_gru.py`, skill positions). Snap share, missing before 2013, was filled with the position's 2013–2018 average so older games don't read as 0% snaps. Training from 1999 instead of 2012 gave **+0.07 (SE 0.05)** for the GRU alone and **+0.02 (SE 0.04)** for E3's 50/50 blend with the trees; from 2006, −0.02 and +0.00. Nothing there either.
+
+### Teammates, the QB, game script, and per-position models
+
+Four more ideas, each added on its own to E3's trees and graded on 2019–2023, all close pairs (`experiments/step4_context.py`, features in `experiments/context_features.py`):
+
+| Change | vs E trees | SE |
+|---|---|---|
+| **QB fingerprint**: this game's starter's depth of throw, deep-ball rate, CPOE, EPA, yards/attempt, TD/INT/sack/scramble rates, where his targets go (WR/TE/RB), designed runs, experience; a QB-change flag; the receiver's fit (his depth of target vs the QB's, the QB's share to his position) and his share and points with this QB before | −0.01 | 0.05 |
+| **Game script**: each player's share of the team's targets and carries when leading by 8+, trailing by 8+, or close; lead-minus-trail tilt × this game's spread; garbage-time and second-half shares | −0.03 | 0.03 |
+| **Team context**: team dropbacks, runs, passing and rushing yards, TDs, red-zone trips and plays per game; how concentrated targets and carries are; biggest teammate's target share | −0.05 | 0.03 |
+| **Separate QB / RB / WR / TE models** instead of one shared skill model | **−0.29** | 0.07 |
+
+None of the three feature sets helps, not even for receivers in weeks their team's starting QB changed, where the QB fingerprint should matter most: 66.82% with it vs 66.83% without. The QB's quality is already in the Vegas total and ESPN's projection, both set after the QB news, and the receiver's own recent target share already reflects his role.
+
+Separate per-position models are clearly worse. Each one sees a quarter of the data, and the shared model can already split on position (or on target share, attempts and carries, which identify the role) wherever the positions really differ. That's why its rules for a WR and an RB can differ without being separate models.
+
+The "starting QB" is who actually started. He was ESPN's highest-projected QB on his team in 98.9% of 2018–2023 team-games and 95.3% of QB-change weeks (several of the misses are weeks where ESPN's saved projections are 0), so that leaks very little.
+
+### Training windows: refit every week
+
+Does the model gain from training only on the games right before each test week? Here each 2019–2023 test week got its own models, fitted only on games before that week (269 fits, `experiments/window_test.py`). E3's bagged trees, all close pairs, compared with one model per season:
+
+| Training data for each test week | vs one model per season | SE |
+|---|---|---|
+| Every game before the week (adds the season's earlier weeks, as the app does) | +0.04 | 0.04 |
+| Only the 3 seasons before the week | **−0.24** | 0.07 |
+| Every game before, each season back weighted half as much | **−0.25** | 0.08 |
+
+Adding the current season's earlier weeks changes nothing, even late in the season (weeks 13–18: +0.00). Dropping or down-weighting older seasons clearly hurts, at every stage of the season. So season-to-season drift isn't what limits the model: its inputs (shares, Vegas lines, ESPN's projection) already adjust to each season, and the older games still teach it how those inputs relate to points. The app's habit of retraining through the latest week is fine, and there's no reason to drop old seasons.
+
+### Where the model loses, weather, predicting the parts, ranking, and other experts
+
+**Error analysis** (`experiments/error_analysis.py`, diagnostic only). E3's 2019–2023 predictions were split into 30 segments: week of the season, rookies, first game back, injury report, teammates out, QB change, spread and total, wind, rain/snow, cold, projection size, and position. The model beats ESPN in every segment, and in both 2019–21 and 2022–23 separately, so there's no weak spot to target. **FLEX calls** (RB vs WR vs TE pairs within 3 points of baseline) are as good as same-position calls: +1.0 over ESPN (SE 0.13), in both halves. The one consistent bias: in rain or snow both the model and ESPN project about 0.5 points too high.
+
+Then, each tested against E3's bagged trees on 2019–2023, every close pair:
+
+| Change | vs trees | SE |
+|---|---|---|
+| Temperature and wind removed | −0.04 | 0.03 |
+| Play-by-play game weather (temperature, wind, rain/snow) instead of the schedule's | −0.02 | 0.03 |
+| ... plus each player's and his QB's results in earlier bad-weather games | −0.03 | 0.03 |
+| Predicted targets, carries, yards, TDs, INTs and team points as inputs (stacked, out of time) | +0.02 | 0.03 |
+| Predicted team points only | +0.03 | 0.02 |
+| The parts combined through PPR scoring, alone | −0.58 | 0.08 |
+| Pairwise ranking objective (XGBoost rank:pairwise), alone | −0.48 | 0.08 |
+| Ranker averaged with the trees | −0.04 | 0.04 |
+| + FantasyPros weekly expert consensus rank (2020 on) | +0.01 | 0.02 |
+| **+ Sleeper's weekly projection** | **+0.21** | **0.05** |
+
+- **Weather.** Better weather data trims the rain/snow bias (−0.26 to −0.18 points in bad-weather games) but doesn't change how close pairs are ordered: bad weather hits both players in a pair, and the Vegas total already prices it in. Note that the schedule's temperature and wind are recorded after the game (upcoming outdoor games are blank). That mismatch between training and live use costs nothing measurable.
+- **Predicting the parts.** The parts combined through scoring correlate 0.70 with points, a shade better than ESPN, but as inputs they add nothing the model doesn't already see. Our own team-points prediction correlates 0.31 with actual team points, and the Vegas implied total 0.40.
+- **Ranking.** Learning the order directly from every pair in a position-week is noisier than predicting points.
+- **Sleeper** ([its public API](https://api.sleeper.app), weekly projections back to 2018; `experiments/sleeper_proj.py`) passed the same revision checks as ESPN. Its accuracy alone is about ESPN's (correlation 0.663 vs 0.666). For starters who left a game early, it projected 0.98× their baseline (ESPN 0.97×, actual 0.22×). Its archive drops players ruled out before kickoff exactly as ESPN's does. Averaging ESPN and Sleeper beats ESPN alone by 0.73, the classic gain from combining experts.
+
+**E3 + Sleeper** (`experiments/e3_sleeper.py`): the full recipe (trees + GRU) rebuilt with Sleeper's two inputs, against E3 rebuilt in the same run: **+0.19 (SE 0.05)**. It's ahead in all five seasons, by 0.01 to 0.32, and in both halves (+0.12, +0.28). Most of the gain comes through the trees (+0.15 with Sleeper in the trees only). This is the first change since E3 to clear the bar (more than 2 SEs, and not losing in most seasons).
+
+**Shipped** (`fantasy/sleeper_proj.py`): Sleeper's projection is now a model input in all three scorings (Sleeper gives Half PPR and Standard points directly), fetched live for the upcoming week like ESPN's, and shown next to ESPN's in the projections table. 2024–2026 was the one-time test and has been used, so this gain is measured on the tuning seasons only; the saved pre-kickoff snapshots from week 15 of 2026 on are its live record.

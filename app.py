@@ -794,6 +794,7 @@ with tab_model:
             "Opp": np.where(p["venue"] == "Away", "@" + p["opp"], "vs " + p["opp"]),
             "Baseline": p["base"], "Model adj": p["matchup"], "Proj": p["proj"], "Low": p["floor"], "High": p["ceiling"],
             "ESPN": p["espn_proj"] if "espn_proj" in p else np.nan,
+            "Sleeper": p["sl_proj"] if "sl_proj" in p else np.nan,
             "Status": p["status"].fillna(""), "Role": role_label(p), "Exp share": p["exp_share"],
             "Teammates out": p["vac_share"], "Returning": p["ret_share"],
             "Implied total": p["implied_total"], "Opp allows to pos": p["opp_pos_allow"],
@@ -801,7 +802,9 @@ with tab_model:
         table = mark(table)
         if preds.attrs.get("espn_live") is False:
             st.warning("Couldn't reach ESPN for this week's projections, so the model used its last saved copy (or none).")
-        st.caption("ESPN = ESPN's own projection, which the model uses as an input. Model adj = Proj minus Baseline. It mixes the matchup, Vegas lines and pulling unusually hot or "
+        if preds.attrs.get("sleeper_live") is False:
+            st.warning("Couldn't reach Sleeper for this week's projections, so the model used its last saved copy (or none).")
+        st.caption("ESPN and Sleeper = their own projections, which the model uses as inputs. Model adj = Proj minus Baseline. It mixes the matchup, Vegas lines and pulling unusually hot or "
                    "cold baselines back toward normal. “Opp allows to pos” = points the opponent allows to the position "
                    "relative to league average (1.2 = 20% more). Role = depth among players expected to play. "
                    "Exp share = expected share of the position's touches on his team, given who's playing. "

@@ -1,0 +1,31 @@
+trees: done
+GRU E
+  2019: 3 epochs (val mse 0.9348), 4s
+  2020: 2 epochs (val mse 0.9068), 3s
+  2021: 5 epochs (val mse 0.8712), 10s
+  2022: 5 epochs (val mse 0.8170), 10s
+  2023: 3 epochs (val mse 0.7808), 4s
+GRU E+SL
+  2019: 8 epochs (val mse 0.9575), 11s
+  2020: 3 epochs (val mse 0.9052), 5s
+  2021: 2 epochs (val mse 0.8670), 4s
+  2022: 8 epochs (val mse 0.8118), 12s
+  2023: 3 epochs (val mse 0.7789), 7s
+
+== All close pairs, 2019-2023 (diff vs E3) ==
+                       Start/sit %    MAE  Rank corr  ss 2019  ss 2020  ss 2021  ss 2022  ss 2023  select 19-21  confirm 22-23   diff     SE
+predictor                                                                                                                                   
+E3                          65.856  3.989      0.536   65.573   65.718   66.039   65.985   65.908        65.788         65.946    NaN    NaN
+E3 + Sleeper                66.046  3.989      0.538   65.728   65.926   66.051   66.307   66.146        65.910         66.225  0.189  0.045
+Sleeper in trees only       66.009  3.988      0.538   65.728   65.923   66.077   66.148   66.113        65.918         66.130  0.153  0.030
+Sleeper in GRU only         65.927  3.988      0.537   65.713   65.742   66.007   66.104   66.011        65.828         66.057  0.071  0.031
+ESPN                        64.846  4.016      0.517   65.219   64.890   64.829   64.788   64.578        64.970         64.681 -1.010  0.113
+
+== By position ==
+        E3  E3 + Sleeper  Sleeper in trees only  Sleeper in GRU only   ESPN
+DST  61.74         61.88                  61.88                61.74  60.41
+K    54.51         54.66                  54.66                54.51  53.09
+QB   62.76         62.79                  62.93                62.64  61.43
+RB   69.03         69.28                  69.25                69.16  68.46
+TE   68.40         68.70                  68.65                68.50  67.12
+WR   65.13         65.26                  65.21                65.19  64.14
