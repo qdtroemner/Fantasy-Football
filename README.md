@@ -51,6 +51,7 @@ Data comes from [nflverse](https://github.com/nflverse) via `nflreadpy` and is c
 - `fantasy/tracking.py`: saves each week's projections before kickoff, reconstructs past weeks, and grades them (Model tab, How it did).
 - `fantasy/roles.py`: starter/backup and availability features from snap counts, injury reports and roster status.
 - `docs/MODEL_GUIDE.md`: how the model works, written to teach.
+- `docs/TRAINING_PLAN.md`: the plan for beating ESPN's weekly projections (benchmark, ESPN as an input, DGX Spark experiments).
 - `fantasy/scouting.py`: the Player tab's scouting report (usage trend, big vs bad weeks, game script, points by quarter, split check, defense rushing/receiving splits, injury history).
 - `fantasy/myteam.py`: projections, best lineup, league position strength and free-agent upgrades.
 - `fantasy/espn.py`: fetches ESPN league rosters and maps them to nflverse player IDs.
