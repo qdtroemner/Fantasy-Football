@@ -1,0 +1,176 @@
+
+== Mapping check (ESPN actual vs our PPR points) ==
+ {
+ "rows with ESPN actual": 65862,
+ "share within 0.15 pts of our PPR": 0.948,
+ "by position": {
+  "DST": 0.446,
+  "K": 0.879,
+  "QB": 0.999,
+  "RB": 0.997,
+  "TE": 0.999,
+  "WR": 0.991
+ },
+ "corr": 0.9973
+}
+
+== Coverage (played rows with a baseline, 2018+) ==
+         played  espn_proj  espn_zero  missing  missing %
+season                                                  
+2018      6991       6963        424       28        0.4
+2019      7006       6990        457       16        0.2
+2020      7258       7255        609        3        0.0
+2021      7756       7740        756       16        0.2
+2022      7731       7725        846        6        0.1
+2023      7751       7734       1127       17        0.2
+2024      7743       7736        865        7        0.1
+2025      7781       7579        697      202        2.6
+2026      5939       5708        433      231        3.9 
+           missing rows  their avg pts
+position                             
+K                    2           0.00
+QB                  14           1.43
+RB                 164           0.52
+TE                 216           0.33
+WR                 130           0.83
+
+== Byes and inactives ==
+ {
+ "ESPN rows for players with no game row (bye, inactive, or no baseline)": 93356,
+ "  of those projected > 0": 6405,
+ "  their mean ESPN projection": 3.18,
+ "played but ESPN projected exactly 0": 6214,
+ "  their mean actual pts": 1.14
+}
+Played but ESPN projected 0, by season and position:
+ position  DST  K   QB   RB   TE   WR
+season                              
+2018        0  0   15  132  128  149
+2019        0  0    0  188  116  153
+2020        0  1    5  198  204  201
+2021        0  0    4  242  235  275
+2022        0  3   91  263  226  263
+2023       32  2  154  310  289  340
+2024        0  0  122  194  295  254
+2025        0  4  106  192  248  147
+2026        0  6   61  108  131  127
+
+== Pre-kickoff check: regular starters (70%+ snaps over last 3), median ratio to own baseline ==
+                          espn / base  actual / base   rows
+group                                                     
+Left early (<30% snaps)        0.882          0.087    385
+Normal (60%+ snaps)            1.007          0.959  13472
+group   Left early (<30% snaps)  Normal (60%+ snaps)
+season                                              
+2018                      0.815                1.004
+2019                      0.795                0.982
+2020                      0.880                0.984
+2021                      0.803                1.015
+2022                      0.947                1.004
+2023                      0.874                1.019
+2024                      0.870                1.021
+2025                      0.932                1.025
+2026                      1.005                1.009
+
+== Median stat lines per ESPN projection (week x season) ==
+ season  2018  2019  2020  2021  2022  2023  2024  2025  2026
+week                                                        
+1       25.0  31.0  31.0  31.5  25.0  25.0  27.0  35.0  33.0
+2       25.0  31.0  33.0  32.0  25.0  30.0  25.0  25.5  28.0
+3       25.0  31.0  33.0  32.0  26.0  33.0  25.0  26.0  28.0
+4       25.0  31.0  31.5  32.0  25.0  26.0  25.0  25.0  27.0
+5       25.0  31.0  31.0  32.0  25.0  26.0  25.0  25.0  25.0
+6       25.0  31.0  32.0  31.5  24.0  26.0  25.0  25.0  25.0
+7       25.0  31.0  32.5  31.0  24.0  26.0  25.0  25.0  25.0
+8       25.0  31.0  28.0  32.5  24.0  26.0  25.0  25.0  24.5
+9       25.0  31.0  26.0  31.0  24.0  26.0  25.0  25.0  25.0
+10      25.0  31.0  26.0  32.0  24.0  26.0  25.0  25.0  25.0
+11      25.0  31.0  27.0  32.0  24.0  25.5  25.0  25.0  25.0
+12      25.0  31.0  29.0  27.5  25.0  26.0  25.0  25.0  25.0
+13      25.0  31.0  30.0  30.0  25.0  25.0  25.0  25.0  25.0
+14      25.0  31.0  30.0  26.0  25.0  26.0  25.0  25.0  25.0
+15      25.0  28.5  26.0  26.0  25.0  26.0  25.0  25.0  25.0
+16      25.0  31.0  26.0  27.0  24.5  25.0  25.0  25.0  25.0
+17      25.0  31.0  28.0  32.0  25.0  26.0  25.0  25.0  25.0
+18       NaN   NaN   NaN  26.0  25.0  26.0  25.0  25.0  25.0
+
+== 2026 weeks with our pre-kickoff snapshots: ESPN's stored projection by our status ==
+                      rows  espn_zero  espn_mean  ours_mean
+status       played                                       
+(none)       False    197        108       2.18       3.73
+             True    4534        291       7.12       6.72
+CUT          False      6          6       0.00       0.00
+             True       2          1       3.43       0.00
+DEV          False     43         27       0.00       0.00
+             True      16          2       5.23       0.00
+Doubtful     False      4          4       0.00       0.00
+             True       1          0      13.42       0.00
+IR           False     58         55       0.00       0.00
+Out          False     68         64       0.00       0.00
+             True       8          1       5.06       0.00
+Questionable False     28         25       1.25       5.88
+             True      52          1       9.18       7.91
+Players our snapshot expected to play who then didn't: 182; ESPN stored 0 for 108 of them
+trained for 2018 on 2012-2017 (40,528 rows)
+trained for 2019 on 2012-2018 (47,519 rows)
+trained for 2020 on 2012-2019 (54,525 rows)
+trained for 2021 on 2012-2020 (61,783 rows)
+trained for 2022 on 2012-2021 (69,539 rows)
+trained for 2023 on 2012-2022 (77,270 rows)
+
+Graded rows: 44,407 of 44,493 walk-forward rows (86 dropped: no ESPN projection)
+Model - ESPN start/sit: -0.67 pts (SE 0.21)
+Baseline + Vegas - ESPN start/sit: -3.79 pts (SE 0.28)
+Baseline - ESPN start/sit: -5.35 pts (SE 0.26)
+
+== Pre-kickoff check vs our model (2018-2023), medians ==
+                          espn / base  model / base  Q or worse on injury report
+group                                                                          
+Left early (<30% snaps)        0.862         0.884                        0.117
+Normal (60%+ snaps)            1.001         0.979                        0.048
+
+== Start/sit % by season (All positions) ==
+predictor    Baseline  Baseline + Vegas  ESPN  Model
+test_season                                         
+2018             56.8              58.9  62.5   61.0
+2019             58.1              59.3  64.0   62.3
+2020             57.8              59.3  63.1   63.0
+2021             57.8              59.6  63.4   62.8
+2022             57.5              58.8  62.6   62.3
+2023             58.2              59.8  62.7   62.7
+2018-2023        57.6              59.1  62.9   62.2
+
+== Start/sit % by position, 2018-2023 pooled ==
+predictor  Baseline  Baseline + Vegas  ESPN  Model
+position                                          
+All            57.6              59.1  62.9   62.2
+DST            52.9              62.3  60.7   61.4
+K              51.9              55.0  53.3   54.4
+QB             54.3              54.9  61.2   61.0
+RB             59.9              59.4  68.0   65.2
+TE             62.5              62.3  66.5   65.5
+WR             59.1              58.9  64.0   63.3
+
+== MAE / rank corr, pooled ==
+               MAE                                Rank corr                               
+predictor Baseline Baseline + Vegas   ESPN  Model  Baseline Baseline + Vegas   ESPN  Model
+position                                                                                  
+All          4.316            4.357  4.041  4.131     0.456            0.501  0.518  0.520
+DST          4.915            4.521  4.777  4.549     0.151            0.350  0.307  0.330
+K            3.753            3.548  3.575  3.589     0.080            0.150  0.114  0.128
+QB           6.266            6.315  5.549  5.681     0.511            0.517  0.576  0.579
+RB           4.379            4.505  4.008  4.198     0.708            0.705  0.761  0.743
+TE           3.154            3.236  2.966  3.097     0.618            0.616  0.652  0.648
+WR           4.466            4.566  4.265  4.337     0.666            0.666  0.693  0.692
+
+== Head-to-head on disagreements (A right %) ==
+predictor   H2H Baseline + Vegas vs ESPN H2H Model vs ESPN
+position                             All               All
+test_season                                               
+2018                                43.9              47.1
+2019                                42.1              46.7
+2020                                43.5              49.5
+2021                                43.3              48.5
+2022                                43.3              49.0
+2023                                43.7              48.7
+2018-2023                           43.3              48.3
